@@ -1,0 +1,18 @@
+/.venv/
+__pycache__/
+*.py[cod]
+/.vscode/
+/.runtime/
+/results/pipeline/01_detection/harris/*/*_corners.png
+/results/pipeline/01_detection/sift/frame_00[1-9].png
+/results/pipeline/04_ransac/index.html
+/results/pipeline/04_ransac/*_001_002.png
+/results/pipeline/04_ransac/*_002_003.png
+/results/pipeline/05_chaining/previews/
+/results/pipeline/06_warping/*/*/frame_*.png
+/results/pipeline/06_warping/*/*/overlay.png
+
+# Local extraction checks and OS metadata
+/data/recheck/
+.DS_Store
+Thumbs.db

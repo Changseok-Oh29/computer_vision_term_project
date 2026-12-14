@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>낙산 성곽 · Set 1 매칭 비교</title>
+<style>
+*{box-sizing:border-box} body{margin:auto;padding:22px 2.7% 50px;max-width:1420px;color:#142f40;background:#f4f7f8;font:15px/1.5 "Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,p{margin:0}h1{font-size:25px;letter-spacing:-1px}h2{font-size:18px;margin:22px 0 8px}
+.row,header{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:14px}
+small,.hint{color:#476173;font-size:13px}button,select{font:inherit;cursor:pointer;padding:6px 11px;background:white;color:inherit;border:1px solid #b7c7cd;border-radius:6px}
+button[aria-pressed=true]{background:#14394a;color:white;border-color:#14394a}
+button:hover,select:hover{border-color:#097869}button:disabled{opacity:.48;cursor:default}
+#steps{gap:7px;margin:10px 0}#steps button{font-size:14px}
+#steps strong{margin-left:9px}#stats{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:12px}
+#stats b{color:#006f62}#layers{margin:12px 0 6px;justify-content:space-between}
+#map{width:100%;display:block;cursor:crosshair;background:#132c3d;border-radius:5px}
+#legend{font-size:14px}.yes{color:#006756}.no{color:#b4392f}#inspect{margin:13px 0;display:grid;grid-template-columns:1fr 1fr 1fr 1.4fr;gap:14px;align-items:start}
+#inspect canvas{width:100%;display:block;background:#153044;margin:5px 0;border-radius:4px}#detail{padding:10px 14px;background:white;border-radius:7px}
+#detail p{margin-top:8px;font-size:14px}#detail label{font-size:13px}#detail .row{gap:5px}
+#detail select{max-width:110px}#detail button{padding:5px 10px}
+#detail b{font-size:17px}.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;font-size:14px}
+td,th{padding:7px 10px;border-bottom:1px solid #cbdade}th{font-weight:normal;color:#516676}td:first-child,th:first-child{text-align:left}tr.current{background:#d8edea}table button{padding:4px 10px}
+#geometry{display:block;width:100%;max-width:760px;margin:10px 0}pre{margin:4px 0;font-size:13px;overflow:auto}
+summary{cursor:pointer;margin:14px 0;font-weight:bold}#counts{font-size:14px}#pick{color:#365468}
+@media(max-width:840px){#inspect{grid-template-columns:repeat(3,1fr);gap:7px}#detail{grid-column:1/-1;grid-row:2}body{font-size:14px}#inspect small{font-size:11px}h1{font-size:22px}}
+</style>
+<header><h1>낙산 성곽 · 매칭부터 RANSAC까지</h1><span class="hint">SET 1　/　1280 × 720　/　SIFT 기술자 128차원</span></header>
+<div class="row">
+<label>프레임 <select id="pair"><option>000 → 001</option><option>001 → 002</option><option>002 → 003</option></select></label>
+<div class="row" id="methods"><button>Harris</button><button>SIFT</button></div>
+<span id="counts"></span></div>
+<div id="stats"></div>
+<div class="row" id="steps"></div>
+<div id="layers" class="row"><span id="legend"></span>
+<label id="density">연결선 <select id="amount"><option>위치별 표본</option><option>전체</option><option>선택한 한 쌍</option></select></label></div>
+<canvas id="map" width="2580" height="720" aria-label="왼쪽 출발 프레임과 오른쪽 도착 프레임의 특징점 또는 매칭"></canvas>
+<div class="row" style="justify-content:space-between;margin-top:5px"><span id="pick"></span><span class="hint" id="hint">양쪽 사진의 점을 클릭하면 아래에서 확대해 볼 수 있어요.</span></div>
+<section id="inspect">
+<div>① 출발점 <canvas width="420" height="310" id="a"></canvas><small id="at"></small></div>
+<div>② 매칭된 도착점 <canvas width="420" height="310" id="b"></canvas><small id="bt"></small></div>
+<div>③ H 예측 위치 <canvas width="420" height="310" id="c"></canvas><small id="ct"></small></div>
+<div id="detail"><div class="row"><button id="prev" aria-label="이전 매칭">‹</button><select id="match" aria-label="매칭 번호"></select><button id="next" aria-label="다음 매칭">›</button></div>
+<p id="metrics" aria-live="polite"></p>
+<div class="row" style="margin-top:8px"><button id="good">통과 예시</button><button id="bad">제외 예시</button></div></div>
+</section>
+<p class="hint" id="rule">거리 비율 &lt; 0.75 · RANSAC 500회 · 시드 42 · 좌표 정규화 및 재추정 · 인라이어는 최종 H와 오차가 3 px 미만인 후보입니다.</p>
+<details><summary>H로 투영한 첫 프레임의 네 모서리와 최종 행렬</summary>
+<div class="row"><canvas id="geometry" width="1080" height="520" aria-label="두 프레임의 범위 비교"></canvas>
+<div><p>청록선은 첫 사진을 옮긴 범위입니다.<br>두 번째 사진 위의 겹침을 확인하세요.</p><pre id="matrix"></pre><div id="sample"></div></div></div></details>
+<h2>검출기별 비교</h2>
+<div class="wrap"><table><thead><tr><th>프레임 · 검출기</th><th>후보</th><th>인라이어</th><th>제외</th><th>인라이어 비율</th><th>평균 오차 (px)</th><th>중앙값 (px)</th></tr></thead><tbody id="summary"></tbody></table></div>
+<p class="hint" style="margin-top:10px">표의 프레임을 선택하면 해당 결과로 이동합니다. 오차는 인라이어만 집계했습니다. 수동 체크포인트로 측정하는 정확도와는 구분해야 합니다.</p>
+<script type="application/json" id="data">__SET1_DATA__</script>
+<script>
+const el=id=>document.getElementById(id);
+const {frames,pairs}=JSON.parse(el('data').textContent);
+const names=['Harris','SIFT'], modes=['검출점','유효 기술자','RANSAC 전','판정 비교','인라이어','아웃라이어'];
+const images=frames.map(f=>{let img=new Image(); img.src='data:image/jpeg;base64,'+f.image;return img});
+let k=0,name='Harris',mode=3,current=0,item,rows,subset;
+const ok='#36ffcf',bad='#ff655c',gold='#ffe96c',blue='#61caff',ink='#061c2c';
+const ctx=el('map').getContext('2d'),off=1300;
+const pc=n=>(100*n).toFixed(1)+'%';
+const button=(s,fn)=>{let b=document.createElement('button');b.textContent=s;b.onclick=fn;return b};
+const mark=(g,x,y,c,r,style='o')=>{
+  g.beginPath();
+  if(style==='x'){g.moveTo(x-r,y-r);g.lineTo(x+r,y+r);g.moveTo(x-r,y+r);g.lineTo(x+r,y-r)}
+  else g.arc(x,y,r,0,Math.PI*2);
+  g.lineWidth=6;g.strokeStyle=ink;g.stroke();g.lineWidth=3;g.strokeStyle=c;g.stroke();
+};
+function connect(i,active=false){
+  let m=rows[i],c=mode===2?blue:(m[14]?ok:bad),reject=mode!==2&&!m[14];
+  ctx.save();ctx.globalAlpha=active?1:el('amount').selectedIndex===1?.4:.95;
+  if(reject)ctx.setLineDash([18,11]);
+  ctx.beginPath();ctx.moveTo(m[3],m[4]);ctx.lineTo(off+m[5],m[6]);
+  ctx.lineWidth=active?10:5;ctx.strokeStyle=ink;ctx.stroke();
+  ctx.lineWidth=active?6:2.8;ctx.strokeStyle=c;ctx.stroke();ctx.setLineDash([]);
+  for(let [x,y] of [[m[3],m[4]],[off+m[5],m[6]]]){
+    mark(ctx,x,y,c,active?10:7,reject?'x':'o');
+    if(active)mark(ctx,x,y,gold,20);
+  }
+  ctx.restore();
+}
+function crop(id,img,x,y,c){
+  let g=el(id).getContext('2d');
+  g.fillStyle=ink;g.fillRect(0,0,420,310);
+  g.imageSmoothingEnabled=false;
+  g.drawImage(img,210-4*(x+.5),155-4*(y+.5),5120,2880);
+  el(id+'t').textContent='('+x.toFixed(2)+', '+y.toFixed(2)+') px';
+  if(x>=0&&y>=0&&x<1280&&y<720)mark(g,210,155,c,17);
+  else {g.font='24px sans-serif';g.fillStyle=gold;g.textAlign='center';g.fillText('프레임 밖',210,147)}
+}
+function draw(){
+  ctx.fillStyle=ink;ctx.fillRect(0,0,2580,720);
+  for(let j=0;j<2;j++)ctx.drawImage(images[k+j],off*j,0);
+  let simple=mode<2;
+  el('density').hidden=simple;el('inspect').style.display=simple?'none':'grid';
+  el('hint').hidden=simple;
+  if(simple){
+    for(let j=0;j<2;j++){
+      const set=frames[k+j][name][mode===0?'raw':'valid'];
+      for(let [x,y] of set)mark(ctx,off*j+x,y,mode===0?gold:blue,4);
+    }
+    el('legend').textContent=mode===0?'검출 위치 전체':'128차원 기술자가 만들어진 위치 전체';
+    el('pick').textContent=frames[k].name+'   →   '+frames[k+1].name;
+    return;
+  }
+  const amount=el('amount').selectedIndex;
+  const shown=amount===2?[current]:amount===1?subset:item.sample.filter(i=>subset.includes(i));
+  if(!shown.includes(current))shown.push(current);
+  for(let i of shown)if(i!==current)connect(i);
+  connect(current,true);
+  el('legend').innerHTML=mode===2?'파란 선 · 비율 검사 통과 후보　 /　노란 원 · 선택한 쌍':
+    '<b class="yes">청록 실선 ○ 인라이어</b>　<b class="no">빨간 점선 × 아웃라이어</b>　노란 원 · 선택한 쌍';
+  el('pick').textContent=frames[k].name+' → '+frames[k+1].name+'　·　'+subset.length+'개 중 '+shown.length+'개 표시';
+  let m=rows[current], color=mode===2?blue:m[14]?ok:bad;
+  crop('a',images[k],m[3],m[4],color);
+  crop('b',images[k+1],m[5],m[6],color);
+  crop('c',images[k+1],m[11],m[12],gold);
+  el('match').value=current;
+  el('metrics').innerHTML='<b class="'+(m[14]?'yes':'no')+'">'+(m[14]?'인라이어':'아웃라이어')+' · '+m[13].toFixed(2)+' px</b><br>거리 비율 '+m[9].toFixed(4)+'<br>d₁ '+m[7].toFixed(3)+'　 d₂ '+m[8].toFixed(3)+'<br>4쌍 모델 '+(m[10]?'통과':'제외')+' → 재추정 '+(m[14]?'통과':'제외');
+}
+function geometry(){
+  let g=el('geometry').getContext('2d'),p=item.projected_corners;
+  let x=p.map(v=>v[0]), y=p.map(v=>v[1]);
+  let l=Math.min(0,...x),t=Math.min(0,...y),w=Math.max(1280,...x)-l,h=Math.max(720,...y)-t;
+  g.fillStyle=ink;g.fillRect(0,0,1080,520);g.save();
+  let s=Math.min(1032/w,472/h);g.translate((1080-s*w)/2-s*l,(520-s*h)/2-s*t);g.scale(s,s);
+  g.drawImage(images[k+1],0,0);g.beginPath();
+  p.forEach(([u,v],i)=>i?g.lineTo(u,v):g.moveTo(u,v));g.closePath();
+  g.strokeStyle=ink;g.lineWidth=8/s;g.stroke();g.strokeStyle=ok;g.lineWidth=4/s;g.stroke();
+  g.fillStyle='rgba(54,255,207,.13)';g.fill();g.restore();
+  el('matrix').textContent=item.H.map(r=>r.map(v=>v.toFixed(6).padStart(11)).join(' ')).join('\n');
+  el('sample').textContent='선택한 네 쌍의 번호　'+item.sample_ids.join(', ');
+}
+function refresh(){
+  item=pairs[k][name]; rows=item.matches;
+  let s=item.row;
+  el('pair').selectedIndex=k;
+  [...el('methods').children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===name));
+  el('counts').textContent=name==='Harris'?'응답 임계값 0.05 × 최대값　·　NMS 5 × 5':'DoG 임계값 0.025　·　3 옥타브';
+  el('stats').innerHTML='<span>검출 '+s.detected_a+' → '+s.detected_b+'</span><span>유효 기술자 '+s.valid_a+' → '+s.valid_b+'</span><span>후보 '+s.matches+'</span><b>인라이어 '+s.inliers+' ('+pc(s.inlier_ratio)+')</b><span>제외 '+s.outliers+'</span><span>인라이어 평균 '+s.mean_inlier_px.toFixed(2)+' px</span>';
+  [...el('steps').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===mode));
+  subset=rows.map((_,i)=>i).filter(i=>mode<4||(mode===4?rows[i][14]:!rows[i][14]));
+  if(!subset.includes(current))current=mode===5?item.example_out:item.example_in;
+  el('match').replaceChildren(...subset.map(i=>new Option('#'+(i+1),i)));
+  [...el('summary').rows].forEach((r,i)=>r.className=i===2*k+names.indexOf(name)?'current':'');
+  geometry();draw();
+}
+function selectPair(idx,n){
+  k=idx;name=n;current=mode===5?pairs[k][name].example_out:pairs[k][name].example_in;refresh();
+}
+function step(delta){current=subset[(subset.indexOf(current)+delta+subset.length)%subset.length];draw()}
+function example(keep){
+  if(mode<2 || (mode===4&&!keep) || (mode===5&&keep))mode=3;
+  current=keep?item.example_in:item.example_out;refresh();
+}
+function start(){
+  for(let [i,p] of pairs.entries())for(let n of names){
+    let s=p[n].row,r=el('summary').insertRow();
+    r.insertCell().append(button(s.pair.replace('_',' → ')+' · '+n,()=>{selectPair(i,n);window.scrollTo(0,0)}));
+    for(let value of [s.matches,s.inliers,s.outliers,pc(s.inlier_ratio),s.mean_inlier_px.toFixed(3),s.median_inlier_px.toFixed(3)])r.insertCell().textContent=value;
+  }
+  modes.forEach((label,j)=>el('steps').append(button(label,()=>{mode=j;refresh()})));
+  [...el('methods').children].forEach(b=>b.onclick=()=>selectPair(k,b.textContent));
+  el('pair').onchange=e=>selectPair(e.target.selectedIndex,name);
+  el('amount').onchange=draw;
+  el('match').onchange=e=>{current=Number(e.target.value);draw()};
+  el('prev').onclick=()=>step(-1);el('next').onclick=()=>step(1);
+  el('good').onclick=()=>example(true);el('bad').onclick=()=>example(false);
+  el('map').onclick=e=>{
+    if(mode<2)return;
+    let rect=e.target.getBoundingClientRect(),x=(e.clientX-rect.left)*2580/rect.width,y=(e.clientY-rect.top)*720/rect.height;
+    let j=x>=off?5:3;if(j===5)x-=off;
+    const dist=i=>Math.hypot(rows[i][j]-x,rows[i][j+1]-y);
+    let clickable=el('amount').selectedIndex===0?[...item.sample.filter(i=>subset.includes(i)),current]:subset;
+    current=clickable.reduce((a,b)=>dist(a)<=dist(b)?a:b);draw();
+  };
+  selectPair(0,'Harris');
+}
+Promise.all(images.map(i=>new Promise((res,rej)=>{if(i.complete){i.naturalWidth?res():rej(Error('Image unavailable'))}else{i.onload=res;i.onerror=rej}}))).then(start).catch(err=>{el('pick').textContent=err.message;throw err});
+</script></html>

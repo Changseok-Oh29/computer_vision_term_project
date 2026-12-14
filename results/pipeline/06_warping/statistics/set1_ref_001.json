@@ -1,0 +1,30 @@
+{
+  "run": "W02",
+  "reference": 1,
+  "input_matrices": "results/pipeline/05_chaining/statistics/set1_ref_001.json",
+  "direction": "inverse",
+  "interpolation": "bilinear",
+  "blending": false,
+  "frames": [
+    "frame_000.jpg",
+    "frame_001.jpg",
+    "frame_002.jpg",
+    "frame_003.jpg"
+  ],
+  "checks": [
+    {
+      "detector": "harris",
+      "width": 4609,
+      "height": 1780,
+      "reference_pixels_preserved": true,
+      "matches_previous_preview": null
+    },
+    {
+      "detector": "sift",
+      "width": 4563,
+      "height": 1767,
+      "reference_pixels_preserved": true,
+      "matches_previous_preview": null
+    }
+  ]
+}

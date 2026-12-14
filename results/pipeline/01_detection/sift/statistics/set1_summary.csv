@@ -1,0 +1,5 @@
+frame,octave0,octave1,octave2,detected,skipped,valid
+frame_000.jpg,1174,429,165,1768,86,1682
+frame_001.jpg,1092,328,93,1513,85,1428
+frame_002.jpg,1236,327,110,1673,80,1593
+frame_003.jpg,1288,306,110,1704,85,1619
