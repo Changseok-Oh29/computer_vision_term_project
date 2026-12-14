@@ -10,7 +10,11 @@
 
 ## 빠른 시작
 
-저장소 루트에서 실행한다. 이미 추출한 JPG 11장과 각 세트의 `summary.json`이 들어 있어 **파노라마 재현에는 MP4나 Git LFS가 필요 없다.** 영상에서 다시 추출하려면 [영상 받기](data/raw/README.md)를 먼저 확인한다.
+저장소 루트에서 실행한다. 추출된 JPG 11장과 두 세트의 `summary.json`을 포함하므로 바로 아래 명령으로 Set 1 파노라마를 만들 수 있다.
+
+**촬영 영상 다운로드** · [Set 1 · 회전 · 10.5초](https://drive.google.com/file/d/1_dDhBcHcCS1i0ihGMfIWiOqT4I6Y5dL0/view?usp=sharing) · [Set 2 · 옆으로 이동 · 20초](https://drive.google.com/file/d/1Uo7DDh8zessiHB939Ue_xWMnH7GGCGWc/view?usp=sharing)
+
+영상에서 프레임을 다시 추출하거나 E7의 프레임 간격을 비교할 때는 [영상 저장 경로](data/raw/README.md)를 확인한다.
 
 ### 1. Python 환경 준비
 

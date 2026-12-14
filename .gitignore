@@ -12,6 +12,9 @@ __pycache__/
 /results/pipeline/06_warping/*/*/frame_*.png
 /results/pipeline/06_warping/*/*/overlay.png
 
+# Video inputs are distributed via Google Drive
+/data/raw/**/*.[mM][pP]4
+
 # Local extraction checks and OS metadata
 /data/recheck/
 .DS_Store
