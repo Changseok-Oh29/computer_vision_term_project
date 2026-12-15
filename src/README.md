@@ -1,6 +1,18 @@
 # 파노라마 알고리즘
 
-이 폴더의 함수는 배열을 입력받아 결과를 반환한다. 실제 입력 파일을 읽고 그림을 저장하는 예시는 [시각화 코드](../visualization/README.md)에 있다.
+[main.py](../main.py)가 입력과 명령행 옵션을 읽고 [pipeline.py](pipeline.py)의 `run_pipeline`을 검출기별로 호출한다. [outputs.py](outputs.py)는 단계별 통계와 사진을 저장한다. [시각화 코드](../visualization/README.md)는 같은 결과로 설명 그림을 그린다.
+
+| 순서 | 단계 | 호출 함수 |
+| --- | --- | --- |
+| 1 | 검출 | `detect_harris` 또는 `detect_sift` |
+| 2 | 기술 | Harris는 `describe_sift`, SIFT는 `describe_at_scales`에서 해당 Gaussian 층에 `describe_sift` 적용 |
+| 3 | 매칭 | `match_pair`에서 `match_descriptors` 호출 |
+| 4 | 호모그래피 | `estimate_pair`에서 `ransac_homography` 호출 |
+| 5 | 좌표계 연결 | `chain_homographies`로 기준 좌표를 정하고 `compute_canvas`로 평행이동 |
+| 6 | 워핑 | `warp_image` |
+| 7 | 블렌딩 | `blend_images` |
+
+`extract_features`는 프레임별로 검출 후 필요할 때만 기술자를 만든다. 다음 사진으로 넘어가기 전에 현재 사진의 피라미드를 해제할 수 있다. `--until detection`은 기술자 계산 전에 멈춘다.
 
 | 모듈 | 입력과 출력 |
 | --- | --- |
@@ -19,7 +31,7 @@
 
 - 특징점은 `(x, y)`, 배열 접근은 `image[y, x]`로 쓴다. 좌상단 픽셀 중심이 (0, 0)이다.
 - 매칭 결과의 `(i, j)`는 기술자를 계산할 수 있었던 좌표 배열의 행 번호다. 경계 등에서 제외된 점이 있어 전체 검출점의 행 번호와 다를 수 있다.
-- `H`는 첫 프레임에서 다음 프레임으로 매핑한다. `reference_index`를 생략하면 `N // 2`를 쓴다. 저장된 네 장의 예시는 `reference_index=1`을 명시했다.
+- `H`는 첫 프레임에서 다음 프레임으로 매핑한다. 기본 파이프라인은 가운데 두 장 중 앞쪽인 `(N - 1) // 2`를 선택해 전달한다. `chain_homographies`를 직접 호출하며 기준을 생략하면 이 함수 자체는 `N // 2`를 사용한다.
 - 워핑 결과의 검은색도 유효한 사진 픽셀일 수 있다. 혼합에는 `valid_mask`를 사용한다.
 
 ## 구현 참고 자료

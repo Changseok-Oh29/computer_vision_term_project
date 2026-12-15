@@ -4,9 +4,9 @@
 
 ## 영상 다시 추출하기
 
-[영상 두 개](../data/raw/README.md)를 받은 뒤 저장소 루트에서 실행한다. 아래의 `python`은 Windows에서는 `.\.venv\Scripts\python.exe`, macOS·Linux에서는 `.venv/bin/python`을 가리킨다.
+[영상 두 개](../data/raw/README.md)를 지정된 경로에 저장한다. [가상환경](../README.md#빠른-시작)을 활성화한 뒤 저장소 루트에서 실행한다.
 
-```text
+```sh
 python provided/extract_frames.py data/raw/set1/set1.mp4 --set 1 -o data/recheck/set1
 python provided/extract_frames.py data/raw/set2/set2.mp4 --set 2 -o data/recheck/set2
 ```

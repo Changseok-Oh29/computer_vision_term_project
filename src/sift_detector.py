@@ -1,4 +1,4 @@
-﻿"""Lecture 6 pp.76–78, 과제 §2.2. Gaussian 피라미드와 DoG 극값 검출."""
+"""Lecture 6 pp.76–78, 과제 §2.2. Gaussian 피라미드와 DoG 극값 검출."""
 
 import numpy as np
 
@@ -106,7 +106,14 @@ def detect_and_describe_sift(gray, *, stages=None, **params):
     stages["indices"]는 기술자 행을 필터링 전 검출점 번호로 변환한다.
     """
     st = {} if stages is None else stages
-    xy, sigma = detect_sift(gray, stages=st, **params)
+    detect_sift(gray, stages=st, **params)
+    return describe_at_scales(st)
+
+
+def describe_at_scales(st, *, example=False):
+    """이미 검출한 점을 해당 Gaussian 층에서 기술한다. 피라미드를 다시 만들지 않는다."""
+    xy, sigma = st["xy"], st["sigma"]
+    st["skipped"] = {"border": 0, "flat": 0}
     vectors, retained = [], []
     for o, levels in enumerate(st["gaussian"]):
         factor = 2**o
@@ -120,6 +127,10 @@ def detect_and_describe_sift(gray, *, stages=None, **params):
             detail = {}
             _, desc = describe_sift(levels[i], local_xy, sigma=None, spacing=spacing,
                                     stages=detail)
+            for key, count in detail["skipped"].items():
+                st["skipped"][key] += count
+            if example and len(desc) and "example" not in st:
+                st["example"] = (detail, factor, spacing, len(desc))
             retained.append(rows[detail["indices"]])
             vectors.append(desc)
             del detail

@@ -2,7 +2,7 @@
 <html lang="ko">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>낙산 성곽 · Set 1 매칭 비교</title>
+<title>낙산 성곽 · Set __SET__ 매칭 비교</title>
 <style>
 *{box-sizing:border-box} body{margin:auto;padding:22px 2.7% 50px;max-width:1420px;color:#142f40;background:#f4f7f8;font:15px/1.5 "Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums}
 h1,h2,p{margin:0}h1{font-size:25px;letter-spacing:-1px}h2{font-size:18px;margin:22px 0 8px}
@@ -24,10 +24,10 @@ td,th{padding:7px 10px;border-bottom:1px solid #cbdade}th{font-weight:normal;col
 summary{cursor:pointer;margin:14px 0;font-weight:bold}#counts{font-size:14px}#pick{color:#365468}
 @media(max-width:840px){#inspect{grid-template-columns:repeat(3,1fr);gap:7px}#detail{grid-column:1/-1;grid-row:2}body{font-size:14px}#inspect small{font-size:11px}h1{font-size:22px}}
 </style>
-<header><h1>낙산 성곽 · 매칭부터 RANSAC까지</h1><span class="hint">SET 1　/　1280 × 720　/　SIFT 기술자 128차원</span></header>
+<header><h1>낙산 성곽 · 매칭부터 RANSAC까지</h1><span class="hint">SET __SET__　/　1280 × 720　/　SIFT 기술자 128차원</span></header>
 <div class="row">
-<label>프레임 <select id="pair"><option>000 → 001</option><option>001 → 002</option><option>002 → 003</option></select></label>
-<div class="row" id="methods"><button>Harris</button><button>SIFT</button></div>
+<label>프레임 <select id="pair">__PAIRS__</select></label>
+<div class="row" id="methods">__METHODS__</div>
 <span id="counts"></span></div>
 <div id="stats"></div>
 <div class="row" id="steps"></div>
@@ -50,13 +50,13 @@ summary{cursor:pointer;margin:14px 0;font-weight:bold}#counts{font-size:14px}#pi
 <h2>검출기별 비교</h2>
 <div class="wrap"><table><thead><tr><th>프레임 · 검출기</th><th>후보</th><th>인라이어</th><th>제외</th><th>인라이어 비율</th><th>평균 오차 (px)</th><th>중앙값 (px)</th></tr></thead><tbody id="summary"></tbody></table></div>
 <p class="hint" style="margin-top:10px">표의 프레임을 선택하면 해당 결과로 이동합니다. 오차는 인라이어만 집계했습니다. 수동 체크포인트로 측정하는 정확도와는 구분해야 합니다.</p>
-<script type="application/json" id="data">__SET1_DATA__</script>
+<script type="application/json" id="data">__DATA__</script>
 <script>
 const el=id=>document.getElementById(id);
 const {frames,pairs}=JSON.parse(el('data').textContent);
-const names=['Harris','SIFT'], modes=['검출점','유효 기술자','RANSAC 전','판정 비교','인라이어','아웃라이어'];
+const names=Object.keys(pairs[0]), modes=['검출점','유효 기술자','RANSAC 전','판정 비교','인라이어','아웃라이어'];
 const images=frames.map(f=>{let img=new Image(); img.src='data:image/jpeg;base64,'+f.image;return img});
-let k=0,name='Harris',mode=3,current=0,item,rows,subset;
+let k=0,name=names[0],mode=3,current=0,item,rows,subset;
 const ok='#36ffcf',bad='#ff655c',gold='#ffe96c',blue='#61caff',ink='#061c2c';
 const ctx=el('map').getContext('2d'),off=1300;
 const pc=n=>(100*n).toFixed(1)+'%';
@@ -104,6 +104,12 @@ function draw(){
     el('pick').textContent=frames[k].name+'   →   '+frames[k+1].name;
     return;
   }
+  if(!subset.length){
+    el('legend').textContent='해당하는 매칭이 없습니다.';
+    el('pick').textContent='';
+    el('inspect').style.display='none';
+    return;
+  }
   const amount=el('amount').selectedIndex;
   const shown=amount===2?[current]:amount===1?subset:item.sample.filter(i=>subset.includes(i));
   if(!shown.includes(current))shown.push(current);
@@ -142,17 +148,20 @@ function refresh(){
   [...el('steps').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===mode));
   subset=rows.map((_,i)=>i).filter(i=>mode<4||(mode===4?rows[i][14]:!rows[i][14]));
   if(!subset.includes(current))current=mode===5?item.example_out:item.example_in;
+  el('bad').disabled=item.example_out==null;
   el('match').replaceChildren(...subset.map(i=>new Option('#'+(i+1),i)));
-  [...el('summary').rows].forEach((r,i)=>r.className=i===2*k+names.indexOf(name)?'current':'');
+  [...el('summary').rows].forEach((r,i)=>r.className=i===names.length*k+names.indexOf(name)?'current':'');
   geometry();draw();
 }
 function selectPair(idx,n){
   k=idx;name=n;current=mode===5?pairs[k][name].example_out:pairs[k][name].example_in;refresh();
 }
-function step(delta){current=subset[(subset.indexOf(current)+delta+subset.length)%subset.length];draw()}
+function step(delta){if(!subset.length)return;current=subset[(subset.indexOf(current)+delta+subset.length)%subset.length];draw()}
 function example(keep){
   if(mode<2 || (mode===4&&!keep) || (mode===5&&keep))mode=3;
-  current=keep?item.example_in:item.example_out;refresh();
+  const next=keep?item.example_in:item.example_out;
+  if(next!=null)current=next;
+  refresh();
 }
 function start(){
   for(let [i,p] of pairs.entries())for(let n of names){
@@ -168,14 +177,14 @@ function start(){
   el('prev').onclick=()=>step(-1);el('next').onclick=()=>step(1);
   el('good').onclick=()=>example(true);el('bad').onclick=()=>example(false);
   el('map').onclick=e=>{
-    if(mode<2)return;
+    if(mode<2||!subset.length)return;
     let rect=e.target.getBoundingClientRect(),x=(e.clientX-rect.left)*2580/rect.width,y=(e.clientY-rect.top)*720/rect.height;
     let j=x>=off?5:3;if(j===5)x-=off;
     const dist=i=>Math.hypot(rows[i][j]-x,rows[i][j+1]-y);
     let clickable=el('amount').selectedIndex===0?[...item.sample.filter(i=>subset.includes(i)),current]:subset;
     current=clickable.reduce((a,b)=>dist(a)<=dist(b)?a:b);draw();
   };
-  selectPair(0,'Harris');
+  selectPair(0,names[0]);
 }
 Promise.all(images.map(i=>new Promise((res,rej)=>{if(i.complete){i.naturalWidth?res():rej(Error('Image unavailable'))}else{i.onload=res;i.onerror=rej}}))).then(start).catch(err=>{el('pick').textContent=err.message;throw err});
 </script></html>
