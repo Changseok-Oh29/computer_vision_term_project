@@ -1,0 +1,9 @@
+condition,detector,correct,evaluated,precision,total_matches,estimated_correct
+adjacent,harris,146,150,0.9733333333333334,948,932.8
+adjacent,sift,136,150,0.9066666666666666,1298,1175.1200000000001
+downscale_1.5x,harris,14,52,0.2692307692307692,52,
+downscale_1.5x,sift,484,557,0.8689407540394973,557,
+downscale_2x,harris,2,42,0.047619047619047616,42,
+downscale_2x,sift,394,449,0.8775055679287305,449,
+downscale_3x,harris,2,62,0.03225806451612903,62,
+downscale_3x,sift,169,271,0.6236162361623616,271,

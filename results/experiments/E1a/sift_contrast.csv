@@ -1,0 +1,9 @@
+frame,contrast_threshold,detections
+frame_000.jpg,0.015,2537
+frame_000.jpg,0.025,1768
+frame_001.jpg,0.015,2394
+frame_001.jpg,0.025,1513
+frame_002.jpg,0.015,2547
+frame_002.jpg,0.025,1673
+frame_003.jpg,0.015,2623
+frame_003.jpg,0.025,1704

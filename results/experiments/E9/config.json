@@ -1,0 +1,179 @@
+{
+  "command": "python main.py --experiment E9",
+  "dataset": "set2",
+  "frames": [
+    {
+      "file": "frame_000.jpg",
+      "src_frame": 0,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "file": "frame_001.jpg",
+      "src_frame": 89,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "file": "frame_002.jpg",
+      "src_frame": 189,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "file": "frame_003.jpg",
+      "src_frame": 294,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "file": "frame_004.jpg",
+      "src_frame": 396,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "file": "frame_005.jpg",
+      "src_frame": 503,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "file": "frame_006.jpg",
+      "src_frame": 599,
+      "width": 1280,
+      "height": 720
+    }
+  ],
+  "reference": 3,
+  "detector": "sift",
+  "descriptor": "V0",
+  "settings": {
+    "threshold_ratio": 0.05,
+    "nms_size": 5,
+    "contrast_threshold": 0.025,
+    "octaves": 3,
+    "scales": 3,
+    "sigma0": 1.6,
+    "ratio": 0.75,
+    "iterations": 500,
+    "threshold": 3.0,
+    "normalize": true,
+    "refit": true,
+    "seed": 42,
+    "direction": "inverse",
+    "interpolation": "bilinear",
+    "band_width": 50,
+    "gaussian_weighting": false,
+    "trilinear": false,
+    "clipping": false
+  },
+  "completed": "blending",
+  "failure": null,
+  "pairwise_H": [
+    [
+      [
+        1.5031216967090992,
+        0.21656498924718454,
+        -980.0377367273262
+      ],
+      [
+        0.029995668285902458,
+        1.458371765891358,
+        -71.34555748653679
+      ],
+      [
+        0.0003546008279108886,
+        4.942814822397868e-05,
+        1.0
+      ]
+    ],
+    [
+      [
+        1.1107051261956604,
+        0.08405205186235036,
+        -645.6293463339741
+      ],
+      [
+        0.05296983288664299,
+        1.066793013677534,
+        22.704586687536146
+      ],
+      [
+        0.00011178416223613133,
+        -4.1259682585909716e-05,
+        1.0
+      ]
+    ],
+    [
+      [
+        1.121552092871983,
+        0.09877727747764932,
+        -558.3233928661473
+      ],
+      [
+        0.014905598976213541,
+        1.1211478719809165,
+        -26.451761461395616
+      ],
+      [
+        4.407930693398432e-05,
+        2.2048595777132503e-05,
+        1.0
+      ]
+    ],
+    [
+      [
+        1.197340922424223,
+        0.11994675974225275,
+        -733.7791335844802
+      ],
+      [
+        0.008886436330740892,
+        1.11368145970197,
+        10.045479371605166
+      ],
+      [
+        0.00013823971476540644,
+        -1.4750716510888073e-05,
+        1.0
+      ]
+    ],
+    [
+      [
+        0.9490220959065783,
+        0.0592584620729918,
+        -412.3564223276863
+      ],
+      [
+        0.005158339741639659,
+        0.9624529066913844,
+        7.988172207351678
+      ],
+      [
+        -5.760878197554554e-05,
+        1.076294221613207e-06,
+        1.0
+      ]
+    ],
+    [
+      [
+        1.1814762800992746,
+        0.152175032371308,
+        -667.4544810082201
+      ],
+      [
+        0.020781062697448834,
+        1.1845746156089867,
+        -39.1169420615517
+      ],
+      [
+        0.00014222377444203223,
+        6.844977125962723e-05,
+        1.0
+      ]
+    ]
+  ],
+  "region_selection": "Post hoc. Three visible wall openings, four adjacent pairs. Coordinates in regions.csv are in the Set 2 canvas.",
+  "metric": "Mean abs(0.299*dR+0.587*dG+0.114*dB), before blending, both masks valid. Brightness units, not geometric error or disparity."
+}

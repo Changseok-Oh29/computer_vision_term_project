@@ -110,7 +110,8 @@ def detect_and_describe_sift(gray, *, stages=None, **params):
     return describe_at_scales(st)
 
 
-def describe_at_scales(st, *, example=False):
+def describe_at_scales(st, *, example=False, gaussian_weighting=False, trilinear=False,
+                       clipping=False):
     """이미 검출한 점을 해당 Gaussian 층에서 기술한다. 피라미드를 다시 만들지 않는다."""
     xy, sigma = st["xy"], st["sigma"]
     st["skipped"] = {"border": 0, "flat": 0}
@@ -126,7 +127,8 @@ def describe_at_scales(st, *, example=False):
             local_xy = xy[rows] / factor
             detail = {}
             _, desc = describe_sift(levels[i], local_xy, sigma=None, spacing=spacing,
-                                    stages=detail)
+                                    stages=detail, gaussian_weighting=gaussian_weighting,
+                                    trilinear=trilinear, clipping=clipping)
             for key, count in detail["skipped"].items():
                 st["skipped"][key] += count
             if example and len(desc) and "example" not in st:

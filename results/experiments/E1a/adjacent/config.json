@@ -1,0 +1,36 @@
+{
+  "seed": 42,
+  "per_group": 50,
+  "before_ransac": true,
+  "settings": {
+    "threshold_ratio": 0.05,
+    "nms_size": 5,
+    "contrast_threshold": 0.025,
+    "octaves": 3,
+    "scales": 3,
+    "sigma0": 1.6,
+    "ratio": 0.75,
+    "iterations": 500,
+    "threshold": 3.0,
+    "normalize": true,
+    "refit": true,
+    "seed": 42,
+    "direction": "inverse",
+    "interpolation": "bilinear",
+    "band_width": null
+  },
+  "input_files": [
+    "frame_000.jpg",
+    "frame_001.jpg",
+    "frame_002.jpg",
+    "frame_003.jpg"
+  ],
+  "input_sha256": [
+    "98223220395404ab2246278dbd7fa7ff0f167fcfa810ce0a30baace38b66ad65",
+    "3c97e1a79911e5bfed6f42e4eaf832ac811e076fca38d6ed32096fe9acfdeba7",
+    "1b97a5597dccf004aca5ebdab3c34cc5336235be9bfe10f78da10538d0915e99",
+    "6e2f0dea2a6a977acf29526ec325c37fe5aa70efc0ed9dd299889e96bfd2e783"
+  ],
+  "sample_id": "5acc1b267aa1cd196b5898be48989e0ab6364146c7ebe6ad179b343edfd4440a",
+  "sampled": 300
+}

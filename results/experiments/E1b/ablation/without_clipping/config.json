@@ -1,0 +1,165 @@
+{
+  "version": "without_clipping",
+  "source": "data/frames/set1/frame_000.jpg",
+  "input_sha256": "98223220395404ab2246278dbd7fa7ff0f167fcfa810ce0a30baace38b66ad65",
+  "width": 1280,
+  "height": 720,
+  "detector": "sift",
+  "contrast_threshold": 0.025,
+  "octaves": 3,
+  "scales": 3,
+  "sigma0": 1.6,
+  "ratio": 0.75,
+  "tolerance_copy_px": 2.0,
+  "score": "provided.test_pairs.correct_matches",
+  "before_ransac": true,
+  "copies": [
+    {
+      "name": "downscale_1.5x",
+      "width": 853,
+      "height": 480,
+      "T": [
+        [
+          0.66640625,
+          0.0,
+          -0.166796875
+        ],
+        [
+          0.0,
+          0.6666666666666666,
+          -0.16666666666666669
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "downscale_2x",
+      "width": 640,
+      "height": 360,
+      "T": [
+        [
+          0.5,
+          0.0,
+          -0.25
+        ],
+        [
+          0.0,
+          0.5,
+          -0.25
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "downscale_3x",
+      "width": 427,
+      "height": 240,
+      "T": [
+        [
+          0.33359375,
+          0.0,
+          -0.333203125
+        ],
+        [
+          0.0,
+          0.3333333333333333,
+          -0.33333333333333337
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "rotation_15",
+      "width": 1280,
+      "height": 720,
+      "T": [
+        [
+          0.9659258262890683,
+          0.25881904510252074,
+          -71.36738506191118
+        ],
+        [
+          -0.25881904510252074,
+          0.9659258262890683,
+          177.91089140154867
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "rotation_30",
+      "width": 1280,
+      "height": 720,
+      "T": [
+        [
+          0.8660254037844387,
+          0.49999999999999994,
+          -94.25625842204074
+        ],
+        [
+          -0.49999999999999994,
+          0.8660254037844387,
+          368.230854637602
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "name": "rotation_90",
+      "width": 1280,
+      "height": 720,
+      "T": [
+        [
+          6.123233995736766e-17,
+          1.0,
+          279.9999999999999
+        ],
+        [
+          -1.0,
+          6.123233995736766e-17,
+          1000.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  ],
+  "gaussian_weighting": true,
+  "sigma_samples": 8.0,
+  "weighting_stage": "aligned descriptor only",
+  "border_fraction": 0.1,
+  "trilinear": true,
+  "spatial_centers_samples": [
+    -6,
+    -2,
+    2,
+    6
+  ],
+  "outside_votes": "discard",
+  "circular_orientation_bins": 8,
+  "clipping": false,
+  "reference": "clipping"
+}

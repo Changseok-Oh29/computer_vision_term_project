@@ -1,0 +1,4 @@
+removed,conditions,mean_delta_correct,mean_delta_pp
+gaussian_weighting,6,4.5,1.9053036537377868
+trilinear,6,-11.5,1.0053255793154838
+clipping,6,-8.333333333333334,-2.2732806114450113

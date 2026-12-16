@@ -29,3 +29,5 @@ python main.py --until ransac --visualize
 `04_ransac/index.html`을 브라우저로 연다. 인접 프레임과 검출기를 선택하고 검출점, 유효 기술자, RANSAC 전후를 전환한다. 연결선을 선택하면 두 사진의 대응 위치와 H가 예측한 위치가 확대된다. 뷰어는 두 세트의 1280×720 JPG와 유한한 투영 결과를 기준으로 만든다. 사진과 매칭 데이터를 HTML에 포함하므로 별도 서버가 필요 없다.
 
 한글 레이블이 깨질 경우 맑은 고딕, Apple SD Gothic Neo, Noto Sans CJK KR, 나눔고딕 중 사용 가능한 폰트를 확인한다. [기존 그림 모음](../results/pipeline/README.md)은 이전 구현의 예시로 보관하며 새 그림과 파일명 및 배치가 다를 수 있다.
+
+실험별 그림은 [실험 안내](../experiments/README.md)와 [보고서 그림 목록](../README.md#실험-재현)을 참고한다.

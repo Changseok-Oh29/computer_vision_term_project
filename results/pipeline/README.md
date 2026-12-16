@@ -14,4 +14,4 @@
 
 Harris는 최대 응답의 5%와 5×5 NMS를 사용한다. SIFT의 대비 임계값은 0.025다. 매칭은 거리 비율 0.75 미만을 남긴다. RANSAC은 시드 42, 500회, 재투영 오차 3픽셀 미만을 사용하며 좌표 정규화와 인라이어 재추정을 적용한다. 인라이어는 추정된 모델과 일치하는 점으로, 독립적으로 확인한 정답과 구분한다.
 
-[현재 버전의 그림과 저장 경로](../../visualization/README.md) · [합성된 PNG](../panoramas/set1/ref_001/README.md)
+[현재 버전의 그림과 저장 경로](../../visualization/README.md) · [SIFT 파노라마](../panoramas/set1/ref_001/sift-blended.png) · [Harris 파노라마](../panoramas/set1/ref_001/harris-blended.png)

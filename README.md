@@ -1,134 +1,105 @@
 # 낙산 성곽 파노라마
 
-서울 한양도성 낙산 구간에서 iPhone 12 mini로 촬영한 영상으로 파노라마를 만든다. Set 1은 제자리에서 회전하며 찍은 장면이고, Set 2는 옆으로 이동하면서 가까운 성벽과 먼 풍경을 함께 담은 장면이다.
+서울 한양도성 낙산 구간에서 촬영한 두 영상으로 카메라 움직임에 따른 파노라마 정합 차이를 비교한다. 특징점 검출부터 호모그래피 추정, 워핑, 블렌딩까지 NumPy로 구현했다. 실험 10개는 입력 프레임과 수동 검증 자료를 포함하므로 영상을 내려받지 않아도 실행할 수 있다.
 
-[단계별 그림](results/pipeline/README.md) · [알고리즘](src/README.md) · [데이터](data/README.md) · [비교 실험](experiments/README.md)
+[빠른 시작](#빠른-시작) · [실험 재현](#실험-재현) · [알고리즘](src/README.md) · [단계별 그림](results/pipeline/README.md) · [입력 데이터](data/README.md)
 
-![Set 1의 SIFT 검출기, 001 기준, 전체 폭 블렌딩](results/panoramas/set1/ref_001/sift-blended.png)
+## 대표 결과
 
-**Set 1 구현 예시** · 프레임 4장, 기준 001, 역방향 워핑과 양선형 보간, 겹친 영역 전체에서 선형 블렌딩. [Harris 결과](results/panoramas/set1/ref_001/harris-blended.png)도 같은 설정으로 확인할 수 있다.
+![Set 1의 프레임 4장을 SIFT로 정합한 낙산 성곽 파노라마](results/panoramas/set1/ref_001/sift-blended.png)
 
-## 빠른 시작
+**Set 1 · 제자리 회전** — 네 장 중 001을 기준으로 합성한 결과다. 캔버스는 4563 × 1767 px이며, 마지막 프레임의 투영 면적은 원본의 3.59배다. [Harris 결과](results/panoramas/set1/ref_001/harris-blended.png)와 [기준 프레임 비교](results/experiments/E8/figures/comparison.png)도 볼 수 있다.
 
-Python 3.13 가상환경을 활성화하고 저장소 최상위 폴더에서 실행한다. 처음 한 번 의존성을 설치한다.
+![Set 2에서 성곽 정면과 구멍 내부의 정합 차이](results/experiments/E9/figures/comparison.png)
+
+**Set 2 · 수평 이동** — 가까운 성곽 정면은 이어지지만 구멍 너머의 배경은 두 곳에 나타난다. 카메라가 옆으로 이동하면서 깊이에 따라 시차가 달라지기 때문이다. [전체 파노라마](results/experiments/E9/panoramas/set2.png) · [네 쌍의 측정값](results/experiments/E9/tables/regions.csv)
+
+## 설치
+
+Python 3.13과 Git을 준비한다. Windows에서 CPython 3.13.17로 검증했다. 아래 명령은 저장소 최상위 폴더에서 실행한다. 시스템에 따라 가상환경을 만들 때만 `python` 대신 `python3.13` 또는 `py -3.13`을 사용한다.
+
+```sh
+python -m venv .venv
+```
+
+가상환경을 활성화한다. PowerShell에서는 `.\.venv\Scripts\Activate.ps1`, macOS와 Linux의 bash 또는 zsh에서는 `. .venv/bin/activate`를 실행한다. 활성화가 제한된 환경에서는 아래의 `python` 자리에 Windows는 `.\.venv\Scripts\python.exe`, macOS와 Linux는 `.venv/bin/python`을 직접 지정해도 된다.
 
 ```sh
 python -m pip install -r requirements.txt
 ```
 
-**Set 1의 파노라마와 모든 단계의 그림을 보려면 아래 한 줄을 실행한다.**
+## 빠른 시작
+
+```sh
+python main.py --detector sift
+```
+
+Set 1을 처리하고 터미널의 `Output` 경로에 결과를 저장한다. 해당 폴더에서 `sift/07_blending/panorama.png`를 열면 위의 첫 번째 파노라마를 확인할 수 있다. 각 실행은 `results/runs/` 아래 별도 폴더에 저장된다.
+
+두 검출기의 중간 결과를 모두 보려면 다음 명령을 실행한다.
 
 ```sh
 python main.py --set 1 --visualize
 ```
 
-저장소의 JPG 네 장을 읽어 Harris와 SIFT 검출기로 각각 파노라마를 만든다. 별도로 영상을 받거나 이전 단계를 실행할 필요가 없다. 터미널 첫 줄의 `Output` 경로를 열어 아래 파일부터 확인한다.
+[단계별 출력 안내](visualization/README.md)에서 매칭 그림, RANSAC 뷰어와 통계 파일 위치를 확인할 수 있다.
 
-- `harris/07_blending/panorama.png`와 `sift/07_blending/panorama.png`에 전체 크기 파노라마가 저장된다.
-- `04_ransac/index.html`을 브라우저에서 열면 매칭된 점과 호모그래피로 예측한 위치를 직접 비교할 수 있다.
-- `config.json`에서 실행 명령, 입력 프레임, 설정과 검출기별 완료 단계를 확인할 수 있다.
+## 실험 재현
 
-## 실행 옵션
+각 행은 독립된 실행 명령이다. `--experiment` 하나로 입력 로드부터 통계와 그림 저장까지 수행한다. 실험 조건은 고정되어 있어 일반 실행 옵션과 함께 사용할 수 없다. 결과는 `results/experiments/<번호>/`의 해당 파일을 갱신한다. 기존 결과와 비교할 때는 실행 전 사본을 보관한다.
 
-```sh
-python main.py --help
-```
+| 번호 | 비교 내용 | 실행 명령 | 보고서 자료 |
+| --- | --- | --- | --- |
+| E1a | Harris와 SIFT 검출기 | `python main.py --experiment E1a` | [표 1](results/experiments/E1a/summary.csv) · [그림 1](results/experiments/E1a/downscaled/positions_report.png) |
+| E1b | SIFT 기술자 개선과 개별 제거 | `python main.py --experiment E1b` | [표 2](results/experiments/E1b/summary.csv) · [그림 2](results/experiments/E1b/ablation/frame_comparison.png) |
+| E2 | Lowe 비율 검사 | `python main.py --experiment E2` | [표 3](results/experiments/E2/tables/summary.csv) · [그림 3](results/experiments/E2/figures/matches_000_001.png) |
+| E3 | 좌표 정규화와 인라이어 재추정 | `python main.py --experiment E3` | [표 4](results/experiments/E3/tables/summary.csv) · [그림 4](results/experiments/E3/figures/reprojection.png) |
+| E4 | RANSAC 반복 횟수와 허용 오차 | `python main.py --experiment E4` | [표 5](results/experiments/E4/tables/summary.csv) · [그림 5](results/experiments/E4/figures/runs.png) |
+| E5 | 워핑 방향과 보간법 | `python main.py --experiment E5` | [표 6](results/experiments/E5/tables/summary.csv) · [그림 6](results/experiments/E5/figures/comparison.png) |
+| E6 | 혼합 폭과 이중상 | `python main.py --experiment E6` | [표 7](results/experiments/E6/tables/summary.csv) · [그림 7](results/experiments/E6/figures/comparison.png) |
+| E7 | 프레임 간격과 누적 오차 | `python main.py --experiment E7` | [표 8](results/experiments/E7/tables/summary.csv) · [그림 8](results/experiments/E7/figures/comparison.png) |
+| E8 | 기준 프레임과 면적 확대 | `python main.py --experiment E8` | [표 9](results/experiments/E8/tables/summary.csv) · [그림 9](results/experiments/E8/figures/comparison.png) |
+| E9 | Set 2의 시차와 정합 실패 | `python main.py --experiment E9` | [표 10](results/experiments/E9/tables/regions.csv) · [그림 10](results/experiments/E9/figures/comparison.png) |
 
-| 옵션 | 기본값 | 동작 |
-| --- | --- | --- |
-| `--set 1` 또는 `--set 2` | `1` | `data/frames/setN/summary.json`의 `saved` 순서로 JPG를 읽는다. Set 1은 4장, Set 2는 7장이다. |
-| `--detector harris`, `sift`, `both` | `both` | 검출기를 고른다. 두 경로 모두 128차원 SIFT 기술자를 쓴다. `both`는 두 결과를 따로 만든다. |
-| `--until 단계` | `blending` | 검출부터 지정한 단계까지 계산하고 멈춘다. |
-| `--reference 번호` | `(N - 1) // 2` | `chaining`부터 사용한다. 추출된 사진의 순번을 0부터 센다. 기본값은 Set 1에서 1, Set 2에서 3이다. |
-| `--visualize` | 생략 | 완료한 단계의 설명 그림을 추가로 저장한다. 옵션을 생략해도 통계와 최종 파노라마는 저장된다. |
+[실험별 설정과 평가 기준](experiments/README.md)에서 통계의 단위, 수동 판정 방식, 원본 프레임 번호를 확인할 수 있다. E1a의 인접 매칭은 300개 표본을 사람이 판정했다. E3와 E7은 직접 지정한 검증점으로 평가한다. 이 자료는 모두 [data](data/README.md)에 있다.
 
-### 원하는 단계까지만 보기
+## 파이프라인
 
-각 행은 독립된 명령이다. 여러 명령을 차례대로 실행할 필요가 없다. 아래 예시는 모두 Set 1을 사용한다. 검출기를 따로 지정하지 않으면 두 경로를 모두 실행한다.
+[main.py](main.py)가 입력과 명령행 옵션을 처리하고 [src/pipeline.py](src/pipeline.py)가 검출 → 기술 → 매칭 → RANSAC과 DLT → 좌표계 연결 → 워핑 → 블렌딩을 수행한다. 각 실험은 필요한 단계만 호출한다.
 
-| 마지막 단계 | 실행 명령 | 확인할 내용 |
-| --- | --- | --- |
-| 1. 검출 | `python main.py --until detection --visualize` | Harris 코너와 SIFT 옥타브별 위치. 기술자는 계산하지 않는다. |
-| 2. 기술 | `python main.py --until description --visualize` | 주방향, 회전한 16×16 표본, 128차원 기술자 |
-| 3. 매칭 | `python main.py --until matching --visualize` | 인접 사진의 최근접 후보 두 개와 비율 검사 결과 |
-| 4. 호모그래피 | `python main.py --until ransac --visualize` | RANSAC 인라이어, 아웃라이어, 재투영 오차 및 HTML 뷰어 |
-| 5. 좌표계 연결 | `python main.py --until chaining --reference 1 --visualize` | 기준 사진에 대한 변환과 공통 캔버스 배치 |
-| 6. 워핑 | `python main.py --until warping --visualize` | 변환한 프레임별 투명 PNG와 유효 영역 |
-| 7. 블렌딩 | `python main.py --visualize` | 중첩 가중치와 최종 파노라마 |
-
-### 검출기를 하나만 선택하기
-
-Harris로 검출하고 SIFT로 기술한 뒤 매칭까지만 확인한다.
-
-```sh
-python main.py --detector harris --until matching --visualize
-```
-
-SIFT 검출기로 기준 프레임 001에 맞춘 파노라마와 통계만 만든다.
-
-```sh
-python main.py --detector sift --reference 1
-```
-
-Set 2의 입력과 검출만 확인하려면 다음 명령을 쓴다.
-
-```sh
-python main.py --set 2 --until detection --visualize
-```
-
-## 결과 읽기
-
-실행할 때마다 `results/runs/set{번호}_{검출기}_{마지막단계}_{시각}/` 폴더가 생긴다. 이 폴더는 로컬 확인용으로 Git에서 제외한다. 기존 [단계별 예시](results/pipeline/README.md)와 [파노라마](results/panoramas/set1/ref_001/README.md)는 유지된다.
-
-아래 경로는 출력 폴더의 `harris/` 또는 `sift/`를 기준으로 한다. 중간 단계에서 멈추면 그 이후의 폴더는 만들지 않는다.
-
-| 경로 | 저장 내용 |
+| 기본 설정 | 값 |
 | --- | --- |
-| `01_detection/` | `summary.csv`와 프레임별 검출 위치, 응답값 또는 스케일 |
-| `02_description/` | `summary.csv`의 제외 사유와 유효 기술자 수, 프레임별 기술자 행과 검출점 행의 대응 |
-| `03_matching/` | `summary.csv`와 통과한 쌍별 좌표, L2 거리 `d1`, `d2`, 비율 |
-| `04_ransac/` | `summary.csv`, 쌍별 CSV의 예측 좌표·오차·인라이어 여부, JSON의 4점 표본 행렬과 최종 H |
-| `05_chaining/` | `canvas.json`의 변환 행렬과 크기, `corners.csv`의 꼭짓점, `inliers.csv`의 캔버스 좌표 오차 |
-| `06_warping/` | `summary.csv`의 유효 픽셀 수. 캔버스 크기의 개별 레이어 `frame_*.png`는 `--until warping`에서만 저장한다. |
-| `07_blending/` | `panorama.png`, 마스크 합집합과 단일 사진 영역의 색 보존을 확인한 `checks.json` |
+| 검출 | Harris 최대 응답의 5%, 5×5 NMS 또는 SIFT 3옥타브, 옥타브당 3구간, 초기 σ 1.6, 대비 임계값 0.025 |
+| 기술과 매칭 | 기본 SIFT 기술자 V0, 128차원, 최근접 거리 비율 < 0.75 |
+| 호모그래피 | 시드 42, 500회, 재투영 오차 < 3 px, 좌표 정규화 및 인라이어 재추정 |
+| 합성 | 가운데 프레임 중 왼쪽 기준, 역방향 워핑, 양선형 보간, 각 행의 전체 중첩 폭에서 선형 혼합 |
 
-`--visualize`를 켜면 [설명 그림](visualization/README.md)이 추가된다. 여러 경로를 함께 표시할 수 있는 `04_ransac/` 그림과 HTML, `05_chaining/canvas.png`는 검출기 폴더와 같은 높이에 둔다.
+E1b에서 비교한 기술자 개선과 E6에서 비교한 50 px 혼합 폭은 기본 설정에 포함하지 않았다.
 
-### 기본 설정과 검증
+### 실행 옵션
 
-[Settings](src/pipeline.py)에서 Harris는 최대 응답의 5%와 5×5 NMS를 사용한다. SIFT는 3개 옥타브, 옥타브당 3개 스케일 간격, 초기 σ 1.6, 대비 임계값 0.025를 사용한다. 매칭은 `d1/d2 < 0.75`를 적용한다. RANSAC은 시드 42로 500회 반복하며 좌표 정규화와 인라이어 재추정을 사용한다. 최종 H의 재투영 오차가 3픽셀 미만인 쌍을 인라이어로 센다. 역방향 워핑과 양선형 보간을 적용하고, 유효 마스크가 겹치는 행마다 전체 중첩 폭에 걸쳐 선형 혼합한다. `band_width=null`은 전체 폭을 의미한다.
+`python main.py`는 Set 1에서 Harris와 SIFT를 각각 끝까지 실행한다. `python main.py --help`로 선택 가능한 값을 확인한다.
 
-Set 1 기본 실행을 [기존 통계](results/pipeline/04_ransac/statistics/summary.csv)와 대조할 때 아래 수치를 참고한다. 쌍별 표기는 인라이어 수 / 비율 검사 통과 수다. 인라이어는 추정한 H와의 일치 여부를 나타낸다. 올바른 매칭 수를 평가하려면 별도의 검증이 필요하다.
-
-| 검출기 | 000 → 001 | 001 → 002 | 002 → 003 | 캔버스 크기 |
-| --- | --- | --- | --- | --- |
-| Harris | 157 / 194 | 148 / 186 | 528 / 568 | 4609 × 1780 |
-| SIFT | 278 / 358 | 292 / 352 | 527 / 588 | 4563 × 1767 |
-
-명령 인자나 입력 오류는 종료 코드 2로 알린다. 매칭 부족, 무한선을 지나는 투영, 워핑 메모리 추정치 3 GiB 초과 등으로 계산을 중단하면 종료 코드 1을 반환한다. `config.json`에서 검출기별 `completed`와 `failure`를 확인한다. 성공한 앞 단계의 통계는 남는다. 메모리 한도는 과제 조건과 별개로 대형 배열 할당을 막기 위한 구현상의 기준이다.
-
-[단위 테스트](tests/README.md)는 촬영 영상 없이 실행할 수 있다.
-
-```sh
-python -m unittest discover -s tests
-```
-
-## 비교 실험과 입력 영상
-
-현재 명령은 과제 §2.2의 기본 파이프라인과 시각화를 실행한다. [E1a부터 E9까지의 비교 실험](experiments/README.md)은 실험 전 예측을 기록한 뒤 순서대로 추가할 예정이다. 실험별 단일 옵션과 보고서 수치 재현은 추후 각 실험의 통계 파일과 함께 검증한다.
-
-프레임을 다시 추출하거나 E7의 프레임 간격을 비교할 때는 아래 영상을 내려받아 [지정된 경로](data/raw/README.md)에 저장한다.
-
-**촬영 영상 다운로드** · [Set 1 · 회전 · 10.5초](https://drive.google.com/file/d/1_dDhBcHcCS1i0ihGMfIWiOqT4I6Y5dL0/view?usp=sharing) · [Set 2 · 옆으로 이동 · 20초](https://drive.google.com/file/d/1Uo7DDh8zessiHB939Ue_xWMnH7GGCGWc/view?usp=sharing)
-
-## 저장소 안내
-
-| 폴더 | 확인할 내용 |
+| 옵션 | 의미 |
 | --- | --- |
-| [data](data/README.md) | 영상, 추출된 프레임, 촬영·선택 기록, 수동 검증점 |
-| [provided](provided/README.md) | 수업에서 제공한 프레임 추출과 매칭 평가 도구 |
-| [src](src/README.md) | NumPy로 구현한 검출, 기술, 매칭, 정합과 합성 |
-| [visualization](visualization/README.md) | 그림과 HTML 뷰어 사용법 |
-| [experiments](experiments/README.md) | E1a~E9의 비교 조건과 구현 상태 |
-| [results](results/README.md) | 구현 예시, 실험 결과, 파노라마 저장 위치 |
-| [tests](tests/README.md) | 단위 테스트 범위와 실행 방법 |
+| `--set` | 입력 세트 1 또는 2 |
+| `--detector` | `harris`, `sift`, `both` 중 선택. 기본값은 `both` |
+| `--reference` | 추출된 사진의 0부터 시작하는 순번. 기본값은 Set 1에서 1, Set 2에서 3 |
+| `--until` | `detection`, `description`, `matching`, `ransac`, `chaining`, `warping`, `blending` 중 마지막 단계 지정 |
+| `--visualize` | 계산한 단계의 설명 그림을 추가로 저장 |
+
+예를 들어 `python main.py --until ransac --visualize`는 기하 검증까지 실행한다. 기준 프레임은 `chaining`부터 지정할 수 있다. 투영 범위가 무한하면 기본 실행은 합성을 중단하며 E8은 그 조건을 따로 기록한다.
+
+## 저장소 구성
+
+| 경로 | 내용 |
+| --- | --- |
+| [src](src/README.md) | 단계별 알고리즘과 공통 설정 |
+| [experiments](experiments/README.md) | 실험별 비교 조건과 측정 코드 |
+| [visualization](visualization/README.md) | 그래프, 사진 비교, 수동 검증 도구 |
+| [provided](provided/README.md) | 수업 제공 프레임 추출 및 변환 쌍 평가 코드 |
+| [data](data/README.md) | JPG, 추출 기록, 수동 판정과 검증점, 영상 다운로드 안내 |
+| [results](results/) | [파이프라인 예시](results/pipeline/README.md), [파노라마](results/panoramas/set1/ref_001/), [실험 결과](results/experiments/) |
+| [tests](tests/) | `python -m unittest discover -s tests`로 실행하는 테스트 |
+
+영상에서 다시 추출하려면 [데이터 안내](data/README.md)를 참고한다. 촬영 영상은 Google Drive에서 제공한다. 알고리즘별 참고문헌과 구현 범위는 [구현 설명](src/README.md)에 정리했다.

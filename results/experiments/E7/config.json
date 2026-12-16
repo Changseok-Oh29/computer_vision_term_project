@@ -1,0 +1,40 @@
+{
+  "command": "python main.py --experiment E7",
+  "video": "data/raw/set1/set1.mp4",
+  "fps": 30,
+  "source_count": 315,
+  "extracted": {
+    "5": 63,
+    "15": 21,
+    "30": 11,
+    "60": 6
+  },
+  "input_size": [
+    1280,
+    720
+  ],
+  "start": 60,
+  "end": 300,
+  "intervals": [
+    5,
+    15,
+    30,
+    60
+  ],
+  "detector": "sift",
+  "descriptor": "V0",
+  "ratio": 0.75,
+  "iterations": 500,
+  "threshold_px": 3.0,
+  "seed": 42,
+  "normalize": true,
+  "refit": true,
+  "contrast_threshold": 0.025,
+  "octaves": 3,
+  "scales": 3,
+  "sigma0": 1.6,
+  "checkpoints": "data/checkpoints/e7.json",
+  "score": "mean of 5 Euclidean errors in frame 300 after forward composition",
+  "matching": "direct pilot pairs excluded from chains and evaluation",
+  "checkpoint_sha256": "17808e13dcf5088108c3a33eaf6353e8d7e49823d20721a042473b355734049a"
+}

@@ -1,0 +1,18 @@
+{
+  "frame": 3,
+  "canvas_x": 2888,
+  "canvas_y": 850,
+  "width": 120,
+  "height": 84,
+  "hole_rgb": [
+    232,
+    40,
+    54
+  ],
+  "crop_holes": {
+    "forward_nearest": 7404,
+    "forward_bilinear": 1635,
+    "inverse_nearest": 0,
+    "inverse_bilinear": 0
+  }
+}

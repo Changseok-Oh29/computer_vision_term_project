@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E3 · 수동 검증점 선택</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#152c40;--sub:#536a7a;--line:#d3dfe5;--teal:#006f65;--tint:#e7f7f3}
+body{margin:0;background:#f2f6f8;color:var(--ink);font:14px/1.5 "Segoe UI","Malgun Gothic",sans-serif}
+header{background:#122b3e;color:white}
+.wrap{max-width:1800px;margin:auto;padding:0 clamp(14px,2.35vw,48px)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.between{justify-content:space-between}
+header .wrap{min-height:66px}
+h1,h2,p{margin:0}
+h1{font-size:19px;letter-spacing:-.5px}h2{font-size:15px}
+.badge{background:#92edcf;color:#143842;font-weight:800;border-radius:6px;padding:3px 9px}
+.muted{color:var(--sub);font-size:13px}
+header .muted{color:#bdd2de}
+button{border:1px solid #c6d5dd;background:white;color:var(--ink);border-radius:7px;padding:8px 13px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+button:hover:not(:disabled){background:var(--tint);border-color:#279f8c}
+button:focus-visible{outline:3px solid #ed9137}
+button:disabled{opacity:.48;cursor:default}
+button.primary{background:var(--teal);color:white;border-color:var(--teal)}
+button.primary:hover:not(:disabled){background:#00584e}
+button.small{padding:5px 9px;font-size:13px}
+.progress{height:6px;width:112px;background:#375064;overflow:hidden;border-radius:3px}
+#bar{height:100%;width:0;background:#8de9ca}
+#progress{font-weight:700;min-width:66px}
+nav{margin:17px 0 14px}
+#pairs button{display:flex;align-items:center;gap:12px;font-variant-numeric:tabular-nums}
+#pairs button span{font-size:12px;color:var(--sub)}
+#pairs .on{background:var(--ink);color:white;border-color:var(--ink)}
+#pairs .on span{color:#a3efda}
+#pairs .on:hover{background:#204460}
+#instruction{font-size:16px;font-weight:700}
+.hint{margin-bottom:11px}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.panel{min-width:0;overflow:hidden;border-radius:11px;background:white;border:2px solid #cfdae1}
+.panel.active{border-color:#008674}
+.tools{padding:8px 11px;min-height:48px}
+.tools .row{gap:6px}
+.tools button{min-width:30px}
+.tools strong{font-size:14px}
+.active .tools{background:var(--tint);color:#00594f}
+.zoom,.coords,.xy{font:13px/1.5 Consolas,monospace;font-variant-numeric:tabular-nums}
+.zoom{min-width:46px;text-align:center}
+canvas{display:block;background:#172633;width:100%;aspect-ratio:16/9;max-height:56vh;cursor:crosshair;touch-action:none}
+canvas.dragging{cursor:grabbing}
+.foot{padding:6px 11px;color:var(--sub);font-size:12px}
+.coords{font-weight:bold;color:var(--ink)}
+#entry{margin:15px 0 9px}
+#points{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.point{padding:9px 10px;border:1px solid var(--line);background:white;border-radius:9px}
+.point.current{border-color:#008674;box-shadow:0 0 0 1px #008674}
+.number{font-weight:800;color:var(--teal)}
+.point .row{gap:4px}
+.xy{display:flex;justify-content:space-between;width:100%;padding:3px 6px;margin-top:3px;border:1px solid transparent;font-size:13px}
+.xy span{color:var(--sub);font:12px "Segoe UI","Malgun Gothic",sans-serif}
+.xy.on{color:var(--teal);background:var(--tint);border-color:#92cebe}
+.xy.on span{color:var(--teal)}
+#bottom{border-top:1px solid var(--line);margin:16px 0 25px;padding-top:14px}
+#msg{color:var(--teal);font-weight:600}
+#msg.error,#error{color:#ac3222}
+#error{display:none;font-size:14px;background:#fff2e8;padding:10px 14px;margin:10px 0;border-radius:7px}
+#save{padding:10px 21px}
+code{font-family:Consolas,monospace}
+@media(max-width:980px){
+.wrap{padding:0 10px}.tools{padding:5px;gap:4px}.tools .row{gap:2px}
+.point{padding:6px}#points,.panels{gap:6px}.tools strong{font-size:12px}.xy{padding:3px;font-size:12px}
+}
+@media(max-width:720px){
+.panels{grid-template-columns:1fr}#points{grid-template-columns:repeat(2,1fr)}
+#pairs{gap:4px}#pairs button{gap:4px;font-size:12px;padding:7px 5px}
+header .wrap{padding-block:9px}.progress{width:70px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap row between">
+  <div class="row"><span class="badge">E3</span><h1>수동 검증점 선택</h1><span class="muted">Set 1 · Homography</span></div>
+  <div class="row"><span class="muted">전체 진행</span><div class="progress"><div id="bar"></div></div><span id="progress"></span><button class="small" id="stop" disabled>도구 종료</button></div>
+</div></header>
+<main class="wrap">
+  <div id="error" role="alert"></div>
+  <nav class="row between"><div id="pairs" class="row"></div>
+    <div class="row"><button id="undo" disabled>실행 취소</button><button id="reset" disabled>현재 쌍 초기화</button></div>
+  </nav>
+  <div class="row between hint"><div id="instruction" aria-live="polite">프레임을 불러오는 중…</div>
+   <p class="muted">겹치는 영역에 5곳을 고르게 선택하세요. 휠로 확대하고 드래그로 이동할 수 있어요.</p>
+  </div>
+  <div class="panels" id="panels"></div>
+  <div id="entry" class="row between"><h2>검증점 좌표 <span class="muted">· 원본 픽셀 (x, y)</span></h2>
+    <p class="muted">좌표를 누르면 그 위치만 다시 찍을 수 있어요. <b>Esc</b> 수정 취소</p></div>
+  <div id="points"></div>
+  <div id="bottom" class="row between">
+    <div><div id="msg" role="status"></div><div class="muted">제출 파일 &nbsp; <code>data/checkpoints/set1.json</code></div></div>
+    <div class="row"><button id="prev" disabled>이전 쌍</button><button id="next" disabled>다음 쌍 →</button><button id="save" class="primary" disabled>JSON 저장</button></div>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const button = (label, fn, cls="") => {
+  const b=document.createElement("button");
+  b.textContent=label; b.className=cls; b.onclick=fn; return b;
+};
+let state, keys, points, images, pair=0, edit=null, views=[], historyStack=[], busy=false;
+const key=()=>keys[pair], rows=()=>points[key()];
+const filled=r=>r.every(x=>x!==null);
+const count=k=>points[k].filter(filled).length;
+const all=()=>keys.every(k=>points[k].every(filled));
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function target(){
+  if(edit) return edit;
+  const i=rows().findIndex(r=>!filled(r));
+  return i<0? null : [i,rows()[i][0]===null?0:1];
+}
+function warning(text=""){
+  $("error").textContent=text; $("error").style.display=text?"block":"none";
+}
+function status(text,fail=false){
+  $("msg").textContent=text; $("msg").className=fail?"error":"";
+}
+async function request(url,data){
+  const res=await fetch(url, data ? {method:"POST",headers:{"Content-Type":"application/json",
+    "X-Session":state.token},body:JSON.stringify(data)} : {cache:"no-store"});
+  const body=await res.json();
+  if(!res.ok) throw Error(body.error||"로컬 서버에 다시 연결하세요.");
+  return body;
+}
+async function persist(changed,mode="change"){
+  if(busy) return;
+  busy=true; warning(); status("저장 중…"); controls();
+  try{
+    const saved=await request(mode==="save"?"/save":"/draft",{points:changed,revision:state.revision});
+    if(mode==="undo") historyStack.pop();
+    if(mode==="change") historyStack.push({pair,points});
+    if(mode==="save") historyStack=[];
+    Object.assign(state,saved); points=saved.points; edit=null;
+    if(mode==="save") status("제출용 JSON 저장 완료 · "+keys.length*5+"쌍");
+    else status(all()?"임시 저장 완료 · 좌표를 확인하고 JSON 저장을 누르세요.":"임시 저장 완료");
+  }catch(e){
+    warning(e.message); status("저장되지 않았습니다. 연결과 입력을 확인하세요.",true);
+  }finally{busy=false;render()}
+}
+function controls(){
+  $("stop").disabled=busy;
+  $("undo").disabled=busy||!historyStack.length;
+  $("reset").disabled=busy||rows().every(r=>r.every(x=>x===null));
+  $("prev").disabled=busy||pair===0;
+  $("next").disabled=busy||pair===keys.length-1;
+  $("save").disabled=busy||!all()||same(points,state.final);
+}
+function switchTo(i){
+  if(busy||i<0||i>=keys.length)return;
+  pair=i;edit=null;warning();views.forEach(v=>v.fit());render();
+}
+function render(){
+  const t=target(), total=keys.reduce((n,k)=>n+count(k),0);
+  $("bar").style.width=100*total/(keys.length*5)+"%";
+  $("progress").textContent=total+" / "+keys.length*5+"쌍";
+  $("pairs").replaceChildren(...keys.map((k,i)=>{
+    const b=button(k.split("-").map(n=>n.padStart(3,"0")).join(" → "),()=>switchTo(i),i===pair?"on":"");
+    const s=document.createElement("span");s.textContent=count(k)+" / 5";b.append(s);return b;
+  }));
+  $("instruction").textContent=t?("P"+(t[0]+1)+" · "+(t[1]?"오른쪽":"왼쪽")+" 사진에서 "+
+    (edit?"위치를 다시 찍으세요":t[1]?"같은 지점을 찍으세요":"한 지점을 찍으세요")):
+    (all()? (same(points,state.final)?"모든 검증점 저장 완료":keys.length*5+"쌍 선택 완료 · JSON 저장을 눌러 마무리하세요"):
+       "이 쌍은 완료했어요. 남은 프레임 쌍을 선택하세요.");
+  $("points").replaceChildren(...rows().map((r,i)=>{
+    const card=document.createElement("div");card.className="point"+(t&&t[0]===i?" current":"");
+    card.innerHTML='<div class="row between"><span class="number">P'+(i+1)+'</span><span class="muted">'+
+      (filled(r)?"완료":r[0]===null?"대기":"선택 중")+'</span></div>';
+    for(const s of [0,1]){
+      const b=button("",()=>{if(!busy){edit=[i,s];render()}},
+        "xy"+(t&&t[0]===i&&t[1]===s?" on":""));
+      b.disabled=busy||r[s*2]===null;
+      b.innerHTML="<span>"+(s?"오른쪽":"왼쪽")+"</span>"+(r[s*2]===null?"—":"("+r[s*2]+", "+r[s*2+1]+")");
+      card.append(b);
+    }
+    return card;
+  }));
+  views.forEach((v,s)=>v.render(t&&t[1]===s));
+  controls();
+}
+async function place(side,x,y){
+  if(busy)return;
+  const t=target();
+  if(!t||t[1]!==side){
+    warning(t?"테두리가 초록색인 "+(t[1]?"오른쪽":"왼쪽")+" 사진을 먼저 클릭하세요.":
+      "이미 5쌍을 선택했습니다. 수정하려면 아래 좌표를 누르세요.");return;
+  }
+  const changed=structuredClone(points);
+  changed[key()][t[0]].splice(side*2,2,x,y);
+  await persist(changed);
+}
+
+function makeView(side){
+  const box=document.createElement("section");box.className="panel";
+  box.innerHTML='<div class="tools row between"><strong></strong><div class="row">'+
+    '<button class="small minus" title="축소">−</button><span class="zoom"></span>'+
+    '<button class="small plus" title="확대">+</button><button class="small fit">전체 보기</button></div></div>'+
+    '<canvas></canvas><div class="row between foot"><span class="coords">x — &nbsp; y —</span><span class="dims"></span></div>';
+  $("panels").append(box);
+  const find=q=>box.querySelector(q);
+  const canvas=find("canvas"), ctx=canvas.getContext("2d");
+  let z=1, ox=0, oy=0, drag=null, scale=1;
+  const image=()=>images[pair+side];
+  function clamp(offset,visible,actual){
+    return actual<=visible?(visible-actual)/2:Math.max(visible-actual,Math.min(0,offset));
+  }
+  function draw(){
+    const img=image(), {width:w,height:h}=canvas.getBoundingClientRect();
+    if(!w||!h)return;
+    const dpr=window.devicePixelRatio||1;
+    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+    ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
+    const iw=img.naturalWidth,ih=img.naturalHeight;
+    scale=Math.min(w/iw,h/ih)*z;
+    ox=clamp(ox,w,iw*scale);oy=clamp(oy,h,ih*scale);
+    ctx.imageSmoothingEnabled=scale<2;
+    ctx.drawImage(img,ox,oy,iw*scale,ih*scale);
+    find(".zoom").textContent=Math.round(scale*100)+"%";
+    find(".minus").disabled=z<=1;find(".plus").disabled=z>=32;
+    rows().forEach((r,i)=>{
+      if(r[side*2]===null)return;
+      const x=ox+(r[side*2]+.5)*scale, y=oy+(r[side*2+1]+.5)*scale;
+      const accent=edit&&edit[0]===i&&edit[1]===side?"#ffad61":"#93ffdb";
+      ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);
+      for(const lw of [4,2]){
+        ctx.lineWidth=lw;ctx.strokeStyle=lw===4?"#102738":accent;ctx.stroke();
+      }
+      ctx.fillStyle="#102738";ctx.fillRect(x-1,y-1,2,2);
+      if(x<0||x>w||y<0||y>h)return;
+      const a=x>w-40?x-36:x+10,b=y<25?y+6:y-22;
+      ctx.fillStyle="#102738";ctx.fillRect(a,b,26,18);
+      ctx.fillStyle=accent;ctx.font="bold 12px Segoe UI, sans-serif";ctx.fillText("P"+(i+1),a+6,b+13);
+    });
+  }
+  function fit(){z=1;ox=oy=0;drag=null;find(".coords").textContent="x —   y —";draw()}
+  function zoom(f,x=canvas.clientWidth/2,y=canvas.clientHeight/2){
+    const next=Math.min(32,Math.max(1,z*f));
+    ox=x-(x-ox)*next/z;oy=y-(y-oy)*next/z;z=next;draw();
+  }
+  function at(e){
+    const rect=canvas.getBoundingClientRect();
+    return [e.clientX-rect.left,e.clientY-rect.top];
+  }
+  function locate(e){
+    const [a,b]=at(e),x=Math.floor((a-ox)/scale),y=Math.floor((b-oy)/scale);
+    const valid=x>=0&&y>=0&&x<image().naturalWidth&&y<image().naturalHeight;
+    find(".coords").textContent=valid?"x "+x+"   y "+y:"x —   y —";
+    return valid?[x,y]:null;
+  }
+  find(".fit").onclick=fit;
+  find(".plus").onclick=()=>zoom(1.5);find(".minus").onclick=()=>zoom(1/1.5);
+  canvas.addEventListener("wheel",e=>{
+    e.preventDefault();if(!drag){zoom(e.deltaY<0?1.25:.8,...at(e));locate(e)}
+  },{passive:false});
+  canvas.onpointerdown=e=>{
+    if(e.button!==0||!e.isPrimary)return;
+    canvas.setPointerCapture(e.pointerId);
+    drag={start:at(e),ox,oy,moved:false};
+  };
+  canvas.onpointermove=e=>{
+    if(!e.isPrimary)return;
+    if(drag){
+      const [a,b]=at(e),dx=a-drag.start[0],dy=b-drag.start[1];
+      if(Math.hypot(dx,dy)>3||drag.moved){
+        drag.moved=true;canvas.classList.add("dragging");ox=drag.ox+dx;oy=drag.oy+dy;draw();
+      }
+    }
+    locate(e);
+  };
+  canvas.onpointercancel=()=>{drag=null;canvas.classList.remove("dragging")};
+  canvas.onpointerup=e=>{
+    if(!drag||!e.isPrimary)return;
+    const moved=drag.moved;canvas.onpointercancel();
+    const p=locate(e);
+    if(!moved&&p)place(side,...p);
+  };
+  canvas.onpointerleave=()=>{find(".coords").textContent="x —   y —"};
+  new ResizeObserver(draw).observe(canvas);
+  return {fit,render(active){
+    box.classList.toggle("active",Boolean(active));
+    find("strong").textContent=(side?"오른쪽":"왼쪽")+" · "+state.frames[pair+side].file+" · 원본 "+state.frames[pair+side].src_frame;
+    find(".dims").textContent=image().naturalWidth+" × "+image().naturalHeight+" px";
+    draw();
+  }};
+}
+async function init(){
+  state=await request("/state");points=state.points;keys=Object.keys(points);
+  images=await Promise.all(state.frames.map(async(f,i)=>{
+    const img=new Image();img.src="/images/"+i;await img.decode();
+    if(img.naturalWidth!==f.width||img.naturalHeight!==f.height)throw Error(f.file+"의 크기를 확인하세요.");
+    return img;
+  }));
+  pair=Math.max(0,keys.findIndex(k=>count(k)<5));
+  views=[makeView(0),makeView(1)];
+  $("stop").onclick=async()=>{
+    if(busy||!confirm(same(points,state.final)?"저장된 좌표를 유지하고 도구를 종료할까요?":
+      "임시 저장된 좌표는 다음에도 이어서 수정할 수 있습니다. 제출용 JSON 저장은 별도입니다. 종료할까요?"))return;
+    busy=true;controls();
+    try{
+      await request("/stop",{});
+      document.querySelector("main").innerHTML="<h2 style='margin:24px 0'>도구를 종료했어요. 이제 이 탭을 닫아도 됩니다.</h2>"+
+        "<p>"+(same(points,state.final)?"제출용 JSON이 저장되었습니다.":"다시 시작하려면 python -m visualization.checkpoints 를 실행하세요.")+"</p>";
+      document.querySelector("header").remove();
+      busy=false;
+    }catch(e){busy=false;controls();warning(e.message)}
+  };
+  $("prev").onclick=()=>switchTo(pair-1);$("next").onclick=()=>switchTo(pair+1);
+  $("undo").onclick=()=>{
+    if(busy||!historyStack.length)return;
+    const old=historyStack.at(-1);
+    if(pair!==old.pair)switchTo(old.pair);
+    persist(old.points,"undo");
+  };
+  $("reset").onclick=()=>{
+    if(!busy&&confirm("현재 프레임 쌍의 좌표만 초기화할까요?")){
+      const changed=structuredClone(points);
+      changed[key()]=rows().map(()=>[null,null,null,null]);persist(changed);
+    }
+  };
+  $("save").onclick=()=>{
+    if(!all()||busy)return;
+    if(state.final&&!confirm("기존 제출 파일을 새 좌표로 교체할까요? 이전 파일은 로컬에 백업됩니다."))return;
+    persist(points,"save");
+  };
+  window.addEventListener("keydown",e=>{
+    if(busy)return;
+    if(e.key==="Escape"){edit=null;warning();render()}
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();$("undo").click()}
+  });
+  window.addEventListener("beforeunload",e=>{if(busy){e.preventDefault();e.returnValue=""}});
+  status(same(points,state.final)?"제출용 JSON 저장 완료":all()?"임시 저장 복원 완료 · JSON 저장을 누르세요.":"선택할 때마다 임시 저장됩니다.");
+  render();
+}
+init().catch(e=>{warning(e.message);$("instruction").textContent="불러오기 실패 · 로컬 서버와 프레임 파일을 확인하세요."});
+</script>
+</body>
+</html>

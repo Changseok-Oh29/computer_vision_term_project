@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E1a · 인접 프레임 검증</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10191f;color:#edf3f6;font:15px/1.5 "Malgun Gothic",sans-serif}
+main{max-width:1300px;margin:auto;padding:16px 3vw 20px}
+header,.row,nav,.choices{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+h1{font-size:21px;letter-spacing:-.7px;margin:0} h1 span{color:#66e5cf;font-size:16px;margin-right:14px}
+button,select{color:inherit;font:inherit;font-size:14px;border:1px solid #415564;border-radius:7px;padding:8px 13px;background:#1c2a34;cursor:pointer}
+button:hover,button:focus-visible,select:hover{border-color:#a7d6ec;background:#263946}
+button:disabled{opacity:.45;cursor:default}
+#save{background:#c4f6ee;color:#0b3536;font-weight:700}
+small,.quiet{font-size:13px;color:#adbfcb}
+progress{width:100%;height:6px;display:block;accent-color:#51d5bd;margin:14px 0 10px}
+#position{font-size:17px;font-weight:bold;font-variant-numeric:tabular-nums}
+#mark{color:#fada91;margin-left:10px}
+.photos{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:10px 0}
+article{min-width:0;background:#192630;border:1px solid #34434f;border-radius:10px;overflow:hidden}
+h2{padding:7px 13px;margin:0;font-size:13px;color:#b9d1e1;font-weight:600}
+canvas{width:100%;display:block;background:#0c1115}
+.scene{height:clamp(110px,24vh,300px)}
+.detail{height:clamp(170px,32vh,385px);border-top:3px solid #17242d}
+.choices{margin:12px auto 14px;justify-content:center}
+.choices button{font-size:16px;font-weight:700;padding:9px 25px}
+#correct{color:#9aefda;border-color:#387c72}
+#incorrect{color:#ffb6a6;border-color:#955c55}
+#unsure{color:#ffda87;border-color:#917441}
+kbd{padding:1px 6px;border-radius:4px;background:#0e1820;margin-right:10px;font-size:14px}
+#status{color:#89dccc} #status.warn{color:#ffbfa8}
+footer{border-top:1px solid #35434d;padding-top:10px;margin-top:12px}
+@media(max-width:720px){main{padding:10px}h1{font-size:17px}.photos{gap:5px}.choices button,button,select{padding:7px;font-size:13px}.choices{gap:4px}h2{padding:6px}.detail{height:190px}.scene{height:115px}}
+</style>
+<main>
+<header><h1><span>E1a　/　A</span>인접 프레임 검증</h1>
+<nav><small id="progress"></small><button id="load">이어 불러오기</button>
+<input hidden id="file" type="file" accept=".json,application/json"><button id="save">JSON 저장</button></nav></header>
+<progress id="bar" value="0"></progress>
+<div class="row"><div><span id="position"></span><span id="mark"></span></div>
+<nav><button id="prev">← 이전</button><button id="next">다음 →</button>
+<button id="pending">미판정 찾기</button><button id="defer">보류 찾기</button></nav></div>
+<div class="photos">
+<article><h2 id="left"></h2><canvas id="map0" class="scene"></canvas><canvas id="crop0" class="detail"></canvas></article>
+<article><h2 id="right"></h2><canvas id="map1" class="scene"></canvas><canvas id="crop1" class="detail"></canvas></article>
+</div>
+<div class="row"><strong>두 원의 중심이 실제로 같은 지점인가요?</strong>
+<nav><button id="toggle">표시 숨기기 (H)</button>
+<select id="zoom" aria-label="확대할 범위"><option value="241">넓게 · 241 px</option><option selected value="121">기본 · 121 px</option><option value="61">가까이 · 61 px</option></select></nav></div>
+<div class="choices"><button id="correct"><kbd>1</kbd>일치</button><button id="incorrect"><kbd>2</kbd>불일치</button><button id="unsure"><kbd>3</kbd>판정 보류</button><button id="undo">판정 취소</button></div>
+<div class="quiet">윗사진에서 주변 돌의 배열을, 아랫사진에서 모서리나 균열의 위치를 비교하세요. 닮았어도 서로 다른 돌이면 불일치, 구별하기 어려우면 보류하세요.</div>
+<footer class="row"><span id="status" role="status"></span><small>중간에는 백업을 내려받고, 완료 후 labels.json을 data/annotations/e1a/에 저장하세요.</small></footer>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const {sample_id,items,pictures,labels:initial}=JSON.parse($("data").textContent);
+const key="E1a-review-"+sample_id;
+const meanings={correct:"일치",incorrect:"불일치",unsure:"판정 보류"};
+const images=pictures.map(b=>{const im=new Image();im.src="data:image/jpeg;base64,"+b;return im});
+const n=items.length;
+let labels=initial.slice(),index=0,markers=true,ready=false;
+function status(text,warning=false){$("status").textContent=text;$("status").classList.toggle("warn",warning)}
+function valid(d){
+  return d && d.sample_id===sample_id && Array.isArray(d.labels) && d.labels.length===n &&
+    d.labels.every(v=>v===null||Object.hasOwn(meanings,v));
+}
+function state(){return {sample_id,labels,index}}
+function store(){
+  try{localStorage.setItem(key,JSON.stringify(state()));return true}
+  catch{status("브라우저에 저장할 수 없어요. 닫기 전 JSON을 저장하세요.",true);return false}
+}
+function paint(canvas,im,point,detail){
+  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=window.devicePixelRatio||1;
+  if(!w||!h)return;
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  const g=canvas.getContext("2d");
+  g.scale(dpr,dpr);
+  const s=detail?Math.min(w,h)/Number($("zoom").value):Math.min(w/im.width,h/im.height);
+  const dx=detail?w/2-(point[0]+.5)*s:(w-im.width*s)/2;
+  const dy=detail?h/2-(point[1]+.5)*s:(h-im.height*s)/2;
+  g.imageSmoothingEnabled=!detail;
+  g.drawImage(im,dx,dy,im.width*s,im.height*s);
+  if(!markers)return;
+  const x=dx+(point[0]+.5)*s,y=dy+(point[1]+.5)*s,r=detail?13:8;
+  g.translate(x,y);
+  for(const [color,width] of [["#14212b",4.5],["#ffe768",2]]){
+    g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.arc(0,0,r,0,2*Math.PI);
+    for(let j=0;j<4;j++){g.moveTo(r-4,0);g.lineTo(r+6,0);g.rotate(Math.PI/2)}
+    g.stroke();
+  }
+}
+function draw(){
+  if(!ready)return;
+  const [k,a,b]=items[index];
+  [a,b].forEach((pt,j)=>{
+    $(j?"right":"left").textContent=(j?"도착":"출발")+"　/　Frame "+String(k+j).padStart(3,"0");
+    paint($("map"+j),images[k+j],pt,false);paint($("crop"+j),images[k+j],pt,true);
+  });
+  const done=labels.filter(Boolean).length, held=labels.filter(v=>v==="unsure").length;
+  $("position").textContent="표본 "+(index+1)+" / "+n;
+  $("mark").textContent=meanings[labels[index]]||"미판정";
+  $("bar").max=n;$("bar").value=done;
+  $("progress").textContent=done+" / "+n+" 판정  ·  보류 "+held;
+  $("pending").disabled=done===n;$("defer").disabled=!held;$("undo").disabled=!labels[index];
+  $("save").textContent=done===n?"labels.json 저장":"중간 JSON 저장";
+}
+function move(i){index=(i+n)%n;draw()}
+function seek(value){
+  for(let j=1;j<=n;j++){if(labels[(index+j)%n]===value){move(index+j);return}}
+  draw();
+}
+function decide(v){
+  if(!ready)return;
+  labels[index]=v; markers=true;$("toggle").textContent="표시 숨기기 (H)";
+  if(v!==null)seek(null);else draw();
+  if(store())status(labels.includes(null)?"이 브라우저에 임시 저장됨":"판정 완료 · labels.json을 저장하세요.");
+}
+for(const id of Object.keys(meanings))$(id).onclick=()=>decide(id);
+$("prev").onclick=()=>move(index-1);$("next").onclick=()=>move(index+1);
+$("undo").onclick=()=>decide(null);
+$("pending").onclick=()=>seek(null);$("defer").onclick=()=>seek("unsure");
+$("zoom").onchange=draw;
+$("toggle").onclick=()=>{markers=!markers;$("toggle").textContent=markers?"표시 숨기기 (H)":"표시 보기 (H)";draw()};
+document.addEventListener("keydown",e=>{
+  if(!ready||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==="SELECT")return;
+  const id=({"1":"correct","2":"incorrect","3":"unsure",ArrowLeft:"prev",ArrowRight:"next",h:"toggle",H:"toggle"})[e.key];
+  if(id){e.preventDefault();$(id).click()}
+});
+$("save").onclick=()=>{
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(state())],{type:"application/json"}));
+  a.download=labels.includes(null)?"E1a-backup.json":"labels.json";
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+$("load").onclick=()=>$("file").click();
+$("file").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const data=JSON.parse(await f.text());
+    if(!valid(data))throw Error();
+    if(labels.some(Boolean)&&!confirm("저장한 파일의 판정으로 현재 화면을 바꿀까요?"))return;
+    labels=data.labels;move(Math.max(0,labels.indexOf(null)));
+    if(store())status("판정을 불러왔습니다.");
+  }catch{status("이 표본에 맞는 JSON 파일을 선택하세요.",true)}
+  finally{e.target.value=""}
+};
+window.addEventListener("resize",draw);
+Promise.all(images.map(im=>im.decode())).then(()=>{
+  status("이 브라우저에 임시 저장됩니다. 중간에도 JSON으로 백업하세요.");
+  try{
+    const old=JSON.parse(localStorage.getItem(key));
+    if(valid(old)&&initial.includes(null)){labels=old.labels;index=Number.isInteger(old.index)&&old.index>=0&&old.index<n?old.index:0}
+  }catch{status("임시 저장을 확인할 수 없어요. JSON으로 백업하세요.",true)}
+  ready=true;draw();
+}).catch(()=>status("사진을 열지 못했습니다. 실행 명령으로 뷰어를 다시 생성하세요.",true));
+</script>
+</html>

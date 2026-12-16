@@ -1,0 +1,58 @@
+{
+  "command": "python main.py --experiment E2",
+  "dataset": "set1",
+  "frames": [
+    {
+      "file": "frame_000.jpg",
+      "src_frame": 4,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "file": "frame_001.jpg",
+      "src_frame": 128,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "file": "frame_002.jpg",
+      "src_frame": 252,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "file": "frame_003.jpg",
+      "src_frame": 314,
+      "width": 1280,
+      "height": 720
+    }
+  ],
+  "detector": "sift",
+  "descriptor": "V0",
+  "settings": {
+    "contrast_threshold": 0.025,
+    "octaves": 3,
+    "scales": 3,
+    "sigma0": 1.6,
+    "iterations": 500,
+    "threshold": 3.0,
+    "normalize": true,
+    "refit": true,
+    "seed": 42,
+    "gaussian_weighting": false,
+    "trilinear": false,
+    "clipping": false
+  },
+  "ratios": [
+    null,
+    0.6,
+    0.75,
+    0.9
+  ],
+  "confidence": 0.99,
+  "sample_size": 4,
+  "n99": "ceil(log(1-p) / log(1-w^4)), final inlier fraction w, per pair",
+  "plot_max_matches": 28,
+  "plot_seed": 42,
+  "plot_order": "by source rank"
+}

@@ -1,0 +1,11 @@
+* text=auto
+*.jpg binary
+*.png binary
+*.py text eol=lf
+*.html text eol=lf
+*.md text eol=lf
+*.csv text
+*.json text
+
+# Match the original input bytes hashed by E3 and E7 on every platform.
+data/checkpoints/*.json text eol=crlf

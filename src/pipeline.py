@@ -35,6 +35,9 @@ class Settings:
     direction: str = "inverse"
     interpolation: str = "bilinear"
     band_width: int | None = None
+    gaussian_weighting: bool = False
+    trilinear: bool = False
+    clipping: bool = False
 
 
 @dataclass
@@ -114,11 +117,15 @@ def extract_features(gray, detector, settings=Settings(), *, describe=True, exam
         return f
     if detector == "harris":
         st = {}
-        f.xy, f.descriptors = describe_sift(gray, raw, stages=st)
+        f.xy, f.descriptors = describe_sift(
+            gray, raw, stages=st, gaussian_weighting=settings.gaussian_weighting,
+            trilinear=settings.trilinear, clipping=settings.clipping)
         if example and len(f.xy):
             f.example = _example(f, st, 1, 1., len(f.xy))
     else:
-        f.xy, f.descriptors = describe_at_scales(st, example=example)
+        f.xy, f.descriptors = describe_at_scales(
+            st, example=example, gaussian_weighting=settings.gaussian_weighting,
+            trilinear=settings.trilinear, clipping=settings.clipping)
         if "example" in st:
             f.example = _example(f, *st["example"])
     f.indices, f.skipped = st["indices"], st["skipped"]

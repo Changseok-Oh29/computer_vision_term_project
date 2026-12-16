@@ -10,6 +10,11 @@ _AXIS = np.arange(16, dtype=np.float64) - 7.5
 _U, _V = np.meshgrid(_AXIS, _AXIS)
 _EPS = 1e-12
 
+# Lowe (2004), §6.1. The aligned descriptor window spans 16 samples.
+WINDOW_SIGMA = len(_AXIS) / 2
+CLIP_LIMIT = 0.2
+_GAUSSIAN = np.exp(-(_U**2 + _V**2) / (2 * WINDOW_SIGMA**2))
+
 
 def _bilinear(array, x, y):
     """창 내부의 실수 좌표에서 네 이웃을 가중합한다. 호출 전에 경계를 검사한다."""
@@ -52,8 +57,29 @@ def dominant_orientation(magnitude, orientation):
     return theta, hist
 
 
-def cell_histograms(magnitude, orientation):
-    """p.90. 각 4×4 픽셀 셀에 대해 45도 간격의 히스토그램을 만든다."""
+# Cell centers are -6, -2, 2, 6 on the aligned grid. Each cell is four samples wide.
+_CENTERS = np.arange(-6, 7, 4)
+_SPATIAL = np.maximum(0.0, 1.0 - np.abs(_CENTERS[:, None] - _AXIS) / 4.0)
+
+
+def trilinear_histograms(magnitude, orientation):
+    """Lowe (2004), §6.1. Linear votes along x, y and circular orientation."""
+    # A 337.5° sample is shared equally between 315° and 0°.
+    pos = (orientation * (8 / (2 * np.pi))) % 8
+    distance = np.abs(pos[..., None] - np.arange(8))
+    angular = np.maximum(0.0, 1.0 - np.minimum(distance, 8.0 - distance))
+    votes = magnitude[..., None] * angular
+    # First x, then y. Contributions outside the 4×4 grid are discarded.
+    along_x = np.einsum("yxk,cx->yck", votes, _SPATIAL)
+    return np.einsum("ry,yck->rck", _SPATIAL, along_x)
+
+
+def cell_histograms(magnitude, orientation, *, gaussian_weighting=False, trilinear=False):
+    """p.90. 각 셀의 8방향 히스토그램을 만들며 E1b 옵션은 독립적으로 켠다."""
+    if gaussian_weighting:
+        magnitude = magnitude * _GAUSSIAN
+    if trilinear:
+        return trilinear_histograms(magnitude, orientation)
     # 16×16 픽셀을 [셀 행, 셀 열, 셀 내부 행, 셀 내부 열] 순서로 묶는다.
     bins = _bin_index(orientation, 8).reshape(4, 4, 4, 4).transpose(0, 2, 1, 3)
     weights = magnitude.reshape(4, 4, 4, 4).transpose(0, 2, 1, 3)
@@ -63,13 +89,16 @@ def cell_histograms(magnitude, orientation):
     return hist
 
 
-def describe_sift(gray, xy, *, sigma=1.5, spacing=1.0, stages=None):
+def describe_sift(gray, xy, *, sigma=1.5, spacing=1.0, stages=None,
+                  gaussian_weighting=False, trilinear=False, clipping=False):
     """(유효 좌표 M×2, L2 정규화한 기술자 M×128)을 입력 순서대로 반환한다.
 
     gray는 2차원 uint8 또는 [0,1] 실수 영상, xy는 (x, y) 좌표 N×2이다.
     Harris는 고정 스케일 기본값을 쓴다. SIFT는 선택된 Gaussian 층별로
     해당 층의 영상과 좌표를 넘기고 sigma=None으로 추가 평활화를 끈다.
     spacing은 16×16 표본 간격을 해당 영상의 픽셀 단위로 지정한다.
+    gaussian_weighting은 방향 정렬 후 128차원 기술자의 표본 기여도만 변경한다.
+    clipping은 첫 L2 정규화 후 성분별 상한을 적용하고 다시 정규화한다.
     좌표와 spacing은 모두 입력 영상의 좌표계 기준이다.
 
     창이 경계를 넘거나 방향을 정할 수 없는 점은 제외한다. stages={}를
@@ -112,14 +141,20 @@ def describe_sift(gray, xy, *, sigma=1.5, spacing=1.0, stages=None):
             continue
 
         # pp.90–91. 위에서 아래로, 각 행은 왼쪽부터 16개 셀을 연결한다.
-        hist = cell_histograms(*aligned)
+        hist = cell_histograms(*aligned, gaussian_weighting=gaussian_weighting,
+                               trilinear=trilinear)
         vector = hist.ravel()
         norm = np.linalg.norm(vector)
         if norm <= _EPS:
             skipped["flat"] += 1
             continue
         indices.append(i)
-        vectors.append(vector / norm)
+        unit = vector / norm
+        if clipping:
+            # Lowe (2004) §6.1. Only the intermediate vector is capped.
+            capped = np.minimum(unit, CLIP_LIMIT)
+            unit = capped / np.linalg.norm(capped)
+        vectors.append(unit)
         if stages is not None:
             angles.append(theta)
             peaks.append(hist36)

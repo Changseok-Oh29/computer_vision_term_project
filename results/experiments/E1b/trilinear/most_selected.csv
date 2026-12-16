@@ -1,0 +1,13 @@
+version,condition,j,x_copy,y_copy,matches,wrong
+gaussian,downscale_1.5x,43,360,199,3,2
+gaussian,downscale_2x,32,185,155,4,3
+gaussian,downscale_3x,148,317,196,82,79
+gaussian,rotation_15,1112,653,482,3,2
+gaussian,rotation_30,274,1052,440,3,2
+gaussian,rotation_90,502,972,678,3,2
+trilinear,downscale_1.5x,43,360,199,3,2
+trilinear,downscale_2x,45,532,163,4,3
+trilinear,downscale_3x,148,317,196,69,66
+trilinear,rotation_15,1225,431,666,3,2
+trilinear,rotation_30,171,936,321,2,1
+trilinear,rotation_90,1096,612,116,4,3

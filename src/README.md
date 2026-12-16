@@ -31,9 +31,15 @@
 
 - 특징점은 `(x, y)`, 배열 접근은 `image[y, x]`로 쓴다. 좌상단 픽셀 중심이 (0, 0)이다.
 - 매칭 결과의 `(i, j)`는 기술자를 계산할 수 있었던 좌표 배열의 행 번호다. 경계 등에서 제외된 점이 있어 전체 검출점의 행 번호와 다를 수 있다.
-- `H`는 첫 프레임에서 다음 프레임으로 매핑한다. 기본 파이프라인은 가운데 두 장 중 앞쪽인 `(N - 1) // 2`를 선택해 전달한다. `chain_homographies`를 직접 호출하며 기준을 생략하면 이 함수 자체는 `N // 2`를 사용한다.
+- `H`는 첫 프레임에서 다음 프레임으로 매핑한다. 기본 파이프라인은 홀수 장이면 가운데, 짝수 장이면 가운데 두 장 중 앞쪽인 `(N - 1) // 2`를 선택해 전달한다. `chain_homographies`를 직접 호출하며 기준을 생략하면 이 함수 자체는 `N // 2`를 사용한다.
 - 워핑 결과의 검은색도 유효한 사진 픽셀일 수 있다. 혼합에는 `valid_mask`를 사용한다.
 
 ## 구현 참고 자료
 
 강의 6의 특징점과 기술자, 강의 7의 파노라마 절차를 바탕으로 했다. SIFT의 스케일 간격은 D. G. Lowe (2004), *Distinctive Image Features from Scale-Invariant Keypoints* 3절의 구성을 참고했다. 좌표 정규화는 Hartley와 Zisserman의 *Multiple View Geometry in Computer Vision* 2판 4.4절을 참고했다.
+
+E1b의 `Settings(gaussian_weighting=True)`는 대표 방향을 정한 후 기술자의 셀별 기울기 투표에만 가중치를 적용한다. 기본 설정은 False이며 [Lowe (2004), §6.1](https://www.cs.ubc.ca/~lowe/papers/ijcv04.pdf#page=15)을 참고했다.
+
+V2는 `Settings(gaussian_weighting=True, trilinear=True)`로 4×4×8 히스토그램에 공간과 방향을 함께 보간한다. [Lowe (2004), §6.1](https://www.cs.ubc.ca/~lowe/papers/ijcv04.pdf#page=15)을 참고했다. 두 옵션은 독립적으로 끌 수 있으며 기본 파이프라인에서는 모두 꺼져 있다.
+
+V3은 V2의 설정에 `clipping=True`를 추가한다. [Lowe (2004), §6.1](https://www.cs.ubc.ca/~lowe/papers/ijcv04.pdf#page=16)을 따라 단위 벡터의 성분별 상한 0.2를 적용한 뒤 L2 정규화를 한 번 더 수행한다. 기본 파이프라인에서는 꺼져 있다.

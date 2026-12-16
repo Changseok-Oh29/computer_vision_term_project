@@ -1,0 +1,130 @@
+{
+  "command": "python main.py --experiment E6",
+  "dataset": "set1",
+  "frames": [
+    {
+      "file": "frame_000.jpg",
+      "src_frame": 4,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "file": "frame_001.jpg",
+      "src_frame": 128,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "file": "frame_002.jpg",
+      "src_frame": 252,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "file": "frame_003.jpg",
+      "src_frame": 314,
+      "width": 1280,
+      "height": 720
+    }
+  ],
+  "detector": "sift",
+  "descriptor": "V0",
+  "reference": 1,
+  "settings": {
+    "threshold_ratio": 0.05,
+    "nms_size": 5,
+    "contrast_threshold": 0.025,
+    "octaves": 3,
+    "scales": 3,
+    "sigma0": 1.6,
+    "ratio": 0.75,
+    "iterations": 500,
+    "threshold": 3.0,
+    "normalize": true,
+    "refit": true,
+    "seed": 42,
+    "direction": "inverse",
+    "interpolation": "bilinear",
+    "gaussian_weighting": false,
+    "trilinear": false,
+    "clipping": false
+  },
+  "pairwise_H": [
+    [
+      [
+        1.7034025543377576,
+        0.10141782542477389,
+        -941.4367299136658
+      ],
+      [
+        0.13885989783093364,
+        1.5240896475118297,
+        -71.75116288708986
+      ],
+      [
+        0.0005862044428578652,
+        -4.952779316868572e-06,
+        1.0
+      ]
+    ],
+    [
+      [
+        1.8116031414667562,
+        0.07403600523102608,
+        -1055.8538972515985
+      ],
+      [
+        0.17601118353050715,
+        1.6028869594712232,
+        -170.85866494888722
+      ],
+      [
+        0.0006232535886903721,
+        3.597938833682624e-05,
+        1.0
+      ]
+    ],
+    [
+      [
+        1.3229767673603023,
+        0.0356887428648198,
+        -421.43909879185094
+      ],
+      [
+        0.07155624370711858,
+        1.1888537055875983,
+        -67.16925185220262
+      ],
+      [
+        0.0002464922567506204,
+        1.807588953277257e-05,
+        1.0
+      ]
+    ]
+  ],
+  "widths_px": [
+    0,
+    10,
+    50,
+    200,
+    null
+  ],
+  "full_width": "null means whole row overlap",
+  "crop_xywh": {
+    "A": [
+      1252,
+      889,
+      120,
+      72
+    ],
+    "B": [
+      1252,
+      971,
+      120,
+      72
+    ]
+  },
+  "intensity": "0.299 R + 0.587 G + 0.114 B from output uint8",
+  "A": "mean absolute step across the fixed 0 px seam in each row",
+  "B": "mean absolute difference of all horizontal and vertical neighbor pairs"
+}

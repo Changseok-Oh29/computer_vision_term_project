@@ -1,0 +1,59 @@
+{
+  "command": "python main.py --experiment E3",
+  "frames": [
+    {
+      "file": "frame_000.jpg",
+      "src_frame": 4,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "file": "frame_001.jpg",
+      "src_frame": 128,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "file": "frame_002.jpg",
+      "src_frame": 252,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "file": "frame_003.jpg",
+      "src_frame": 314,
+      "width": 1280,
+      "height": 720
+    }
+  ],
+  "input": "data/checkpoints/set1.json",
+  "sha256": "daafedeadeac90a65c6ac96a40488a9e8c8074b1462b5bdc961058bdcdcec85c",
+  "detector": "sift",
+  "descriptor": "V0",
+  "contrast": 0.025,
+  "octaves": 3,
+  "scales": 3,
+  "sigma0": 1.6,
+  "ratio": 0.75,
+  "iterations": 500,
+  "seed": 42,
+  "inlier_threshold_px": 3.0,
+  "methods": {
+    "A": {
+      "normalize": false,
+      "refit": false
+    },
+    "B": {
+      "normalize": true,
+      "refit": false
+    },
+    "C": {
+      "normalize": false,
+      "refit": true
+    },
+    "D": {
+      "normalize": true,
+      "refit": true
+    }
+  }
+}

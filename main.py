@@ -28,6 +28,8 @@ def parser():
                      help="zero-based frame for chaining and later (default: left middle)")
     cli.add_argument("--visualize", action="store_true",
                      help="also draw figures for the completed stages")
+    cli.add_argument("--experiment", choices=["E1a", "E1b", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9"],
+                     help="Experiments: E1a detectors, E1b descriptors, E2 ratio test, E3 homography, E4 RANSAC, E5 warping, E6 blending, E7 frame interval, E8 reference frame, E9 Set 2 parallax")
     return cli
 
 
@@ -63,12 +65,57 @@ def print_progress(stage, result):
 
 def main(argv=None):
     cli = parser()
-    args = cli.parse_args(argv)
+    options = sys.argv[1:] if argv is None else argv
+    args = cli.parse_args(options)
+    if args.experiment and any(token.startswith("--") and token.split("=")[0] != "--experiment"
+                               for token in options):
+        cli.error(f"Use --experiment {args.experiment} alone. This experiment has fixed settings.")
+    if args.experiment == "E7":
+        from experiments.e7 import run_e7
+        try:
+            run_e7(ROOT)
+        except (OSError, ValueError) as exc:
+            cli.error(str(exc))
+        return 0
+    if args.experiment == "E9":
+        args.set_id = 2
     source = ROOT / "data" / "frames" / f"set{args.set_id}"
     try:
         frames, images = load_frames(source)
     except (OSError, KeyError, ValueError, cv2.error) as exc:
         cli.error(f"Cannot read {source}: {exc}")
+    if args.experiment:
+        try:
+            if args.experiment == "E1a":
+                from experiments.e1a import run_e1a
+                run_e1a(ROOT, frames, images)
+            elif args.experiment == "E1b":
+                from experiments.e1b import run_e1b
+                run_e1b(ROOT, frames[0], images[0])
+            elif args.experiment == "E2":
+                from experiments.e2 import run_e2
+                run_e2(ROOT, frames, images)
+            elif args.experiment == "E3":
+                from experiments.e3 import run_e3
+                run_e3(ROOT, frames, images)
+            elif args.experiment == "E4":
+                from experiments.e4 import run_e4
+                run_e4(ROOT, frames, images)
+            elif args.experiment == "E5":
+                from experiments.e5 import run_e5
+                run_e5(ROOT, frames, images)
+            elif args.experiment == "E6":
+                from experiments.e6 import run_e6
+                run_e6(ROOT, frames, images)
+            elif args.experiment == "E8":
+                from experiments.e8 import run_e8
+                run_e8(ROOT, frames, images)
+            elif args.experiment == "E9":
+                from experiments.e9 import run_e9
+                run_e9(ROOT, frames, images)
+        except (OSError, ValueError) as exc:
+            cli.error(str(exc))
+        return 0
     if args.reference is not None and STEPS.index(args.until) < STEPS.index("chaining"):
         cli.error("--reference applies from chaining onwards")
     if len(images) < 2 and STEPS.index(args.until) >= STEPS.index("matching"):

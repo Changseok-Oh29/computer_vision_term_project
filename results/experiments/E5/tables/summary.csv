@@ -1,0 +1,5 @@
+direction,method,frame_000,frame_001,frame_002,frame_003,total_holes,area_px,hole_fraction
+forward,nearest,557324,0,617862,2416162,3591348,7128254,0.5038187471995246
+forward,bilinear,10377,0,30381,1185991,1226749,7128254,0.17209670138016966
+inverse,nearest,0,0,0,0,0,7128254,0.0
+inverse,bilinear,0,0,0,0,0,7128254,0.0
